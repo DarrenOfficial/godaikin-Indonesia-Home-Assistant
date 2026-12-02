@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import logging
 from typing import Any
 
@@ -36,8 +37,121 @@ async def async_setup_entry(
         for unique_id in coordinator.data.keys()
         if coordinator.data[unique_id].shadowState.Ena_Streamer
     )
+    for unique_id in coordinator.data.keys():
+        shadow = coordinator.data[unique_id].shadowState
+        entities.extend(
+            GodaikinFeatureSwitch(coordinator, unique_id, feature)
+            for feature in FEATURE_SWITCHES
+            if getattr(shadow, feature.enable_field, 0)
+        )
 
     async_add_entities(entities)
+
+
+@dataclass(frozen=True)
+class FeatureSwitchDescription:
+    """An on/off shadowState feature gated by its Ena_* capability flag.
+
+    ``key`` is the unique-id suffix and must never change once shipped.
+    """
+
+    key: str
+    label: str
+    enable_field: str
+    set_field: str
+    icon: str
+    entity_category: EntityCategory | None = None
+
+
+FEATURE_SWITCHES: tuple[FeatureSwitchDescription, ...] = (
+    FeatureSwitchDescription(
+        key="silent",
+        label="Silent",
+        enable_field="Ena_Silent",
+        set_field="Set_Silent",
+        icon="mdi:volume-off",
+    ),
+    FeatureSwitchDescription(
+        key="mold_suppression",
+        label="Mold Suppression",
+        enable_field="Ena_MoSupp",
+        set_field="Set_MoSupp",
+        icon="mdi:water-off",
+        entity_category=EntityCategory.CONFIG,
+    ),
+    FeatureSwitchDescription(
+        key="auto_coil_clean",
+        label="Auto Coil Clean",
+        enable_field="Ena_ACoilCln",
+        set_field="Set_ACoilCln",
+        icon="mdi:air-filter",
+        entity_category=EntityCategory.CONFIG,
+    ),
+    FeatureSwitchDescription(
+        key="icoolx",
+        label="iCool X",
+        enable_field="Ena_Icoolx",
+        set_field="Set_Icoolx",
+        icon="mdi:snowflake",
+    ),
+)
+
+
+class GodaikinFeatureSwitch(
+    CoordinatorEntity[GodaikinDataUpdateCoordinator], SwitchEntity
+):
+    """Generic on/off switch for a Set_* field the unit advertises via Ena_*."""
+
+    def __init__(
+        self,
+        coordinator: GodaikinDataUpdateCoordinator,
+        unique_id: UniqueID,
+        feature: FeatureSwitchDescription,
+    ) -> None:
+        """Initialize the feature switch."""
+        super().__init__(coordinator)
+        self._unique_id = unique_id
+        self._feature = feature
+        self._attr_unique_id = f"{unique_id}_{feature.key}"
+        self._attr_name = f"{coordinator.data[unique_id].ACName} {feature.label}"
+        self._attr_icon = feature.icon
+        self._attr_entity_category = feature.entity_category
+
+    @property
+    def aircond(self) -> Aircond:
+        """Return the air conditioner data."""
+        return self.coordinator.data[self._unique_id]
+
+    @property
+    def device_info(self):
+        """Return device information about this entity."""
+        return {
+            "identifiers": {(DOMAIN, self._unique_id)},
+        }
+
+    @property
+    def available(self) -> bool:
+        """Return if entity is available."""
+        return self.coordinator.last_update_success and self.aircond.is_connected
+
+    @property
+    def is_on(self) -> bool:
+        """Return true if the feature is on."""
+        return bool(getattr(self.aircond.shadowState, self._feature.set_field, 0))
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Turn the feature on."""
+        await self.coordinator.api.set_flag(
+            self._unique_id, self._feature.set_field, on=True
+        )
+        await self.coordinator.async_request_refresh()
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Turn the feature off."""
+        await self.coordinator.api.set_flag(
+            self._unique_id, self._feature.set_field, on=False
+        )
+        await self.coordinator.async_request_refresh()
 
 
 class GodaikinStreamerSwitch(
