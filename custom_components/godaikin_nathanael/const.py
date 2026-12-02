@@ -1,6 +1,6 @@
-"""Constants for the GO DAIKIN (Philippines) integration."""
+"""Constants for the GO DAIKIN (Nathanael) integration."""
 
-DOMAIN = "godaikin_ph"
+DOMAIN = "godaikin_nathanael"
 
 # GO DAIKIN Philippine-region cloud API gateways.
 # Login/session is brokered by the "universal" gateway; device data and control
@@ -9,7 +9,7 @@ LOGIN_BASE_URL = "https://qr5sjbuvhd.execute-api.ap-southeast-1.amazonaws.com/pr
 DEVICE_BASE_URL = "https://jm41kogy2b.execute-api.ap-southeast-1.amazonaws.com/prod/"
 
 # Storage
-STORAGE_KEY = "godaikin_ph_mold_proof"
+STORAGE_KEY = "godaikin_nathanael_mold_proof"
 STORAGE_VERSION = 1
 
 # Configuration keys

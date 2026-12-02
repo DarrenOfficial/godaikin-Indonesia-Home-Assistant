@@ -1,0 +1,15 @@
+{
+    "domain": "godaikin_nathanael",
+    "name": "GO DAIKIN (Nathanael)",
+    "codeowners": [
+        "@DarrenOfficial"
+    ],
+    "config_flow": true,
+    "dependencies": [],
+    "documentation": "https://github.com/DarrenOfficial/godaikin-Indonesia-Home-Assistant",
+    "integration_type": "hub",
+    "iot_class": "cloud_polling",
+    "issue_tracker": "https://github.com/DarrenOfficial/godaikin-Indonesia-Home-Assistant/issues",
+    "requirements": [],
+    "version": "4.0.0"
+}

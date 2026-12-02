@@ -57,7 +57,7 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
         await auth.session.close()
 
     # Return info that you want to store in the config entry.
-    return {"title": f"GO DAIKIN PH ({data[CONF_USERNAME]})"}
+    return {"title": f"GO DAIKIN ({data[CONF_USERNAME]})"}
 
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):

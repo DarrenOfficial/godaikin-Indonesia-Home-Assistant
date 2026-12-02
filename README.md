@@ -28,21 +28,21 @@ Tested with **Daikin Nusantara Alpha Inverter (FTKH series)** units in Indonesia
 ## Installation
 
 ### HACS (Recommended)
-1. [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Kurohiko-id&repository=godaikin-Indonesia-Home-Assistant)
+1. [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DarrenOfficial&repository=godaikin-Indonesia-Home-Assistant)
 2. Or, add this as a custom repository in HACS:
    - Open HACS → **Integrations** → **⋮ (menu)** → **Custom repositories**
-   - Paste: `https://github.com/Kurohiko-id/godaikin-Indonesia-Home-Assistant`
+   - Paste: `https://github.com/DarrenOfficial/godaikin-Indonesia-Home-Assistant`
    - Category: **Integration**
-   - Click **Create** → Search for "GO DAIKIN (Philippines)" and install
+   - Click **Create** → Search for "GO DAIKIN (Nathanael)" and install
 
 ### Manual Installation
-1. Copy the `custom_components/godaikin_ph` directory to your Home Assistant's `custom_components` directory
+1. Copy the `custom_components/godaikin_nathanael` directory to your Home Assistant's `custom_components` directory
 2. Restart Home Assistant
 
 ## Configuration
 1. Go to Settings → Devices & Services
 2. Click "+ Add Integration"
-3. Search for "GO DAIKIN (Philippines)"
+3. Search for "GO DAIKIN (Nathanael)"
 4. Enter your GO DAIKIN username (email) and password
 5. Click Submit
 
