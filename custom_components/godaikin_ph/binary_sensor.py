@@ -24,10 +24,17 @@ async def async_setup_entry(
     """Set up GO DAIKIN binary sensor entities from a config entry."""
     coordinator: GodaikinDataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]
 
-    async_add_entities(
+    entities: list[BinarySensorEntity] = [
         GodaikinCompressorRunningSensor(coordinator, unique_id)
         for unique_id in coordinator.data.keys()
+    ]
+    entities.extend(
+        GodaikinCoilCleaningSensor(coordinator, unique_id)
+        for unique_id in coordinator.data.keys()
+        if coordinator.data[unique_id].shadowState.Ena_CoilCln
+        or coordinator.data[unique_id].shadowState.Ena_ACoilCln
     )
+    async_add_entities(entities)
 
 
 class GodaikinCompressorRunningSensor(
@@ -69,3 +76,25 @@ class GodaikinCompressorRunningSensor(
     def is_on(self) -> bool:
         """Return true if the compressor is running."""
         return bool(self.aircond.shadowState.Sta_CpOnOff)
+
+
+class GodaikinCoilCleaningSensor(GodaikinCompressorRunningSensor):
+    """Indicates an indoor coil cleaning cycle is in progress (Sta_CoilCln)."""
+
+    _attr_device_class = BinarySensorDeviceClass.RUNNING
+    _attr_icon = "mdi:spray-bottle"
+
+    def __init__(
+        self,
+        coordinator: GodaikinDataUpdateCoordinator,
+        unique_id: UniqueID,
+    ) -> None:
+        """Initialize the coil cleaning sensor."""
+        super().__init__(coordinator, unique_id)
+        self._attr_unique_id = f"{unique_id}_coil_cleaning"
+        self._attr_name = f"{coordinator.data[unique_id].ACName} Coil Cleaning"
+
+    @property
+    def is_on(self) -> bool:
+        """Return true if a coil cleaning cycle is running."""
+        return bool(self.aircond.shadowState.Sta_CoilCln)
