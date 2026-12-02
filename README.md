@@ -94,7 +94,9 @@ saved, so it **survives Home Assistant restarts**.
 Accuracy notes:
 - The unit only reports fresh readings about every 10 minutes, so energy is an
   estimate built from those readings, not a utility-grade meter.
-- Power is the outdoor unit's reported consumption.
+- Power is the outdoor unit's reported consumption, counted only while the unit is on
+  and its compressor is running (the cloud keeps showing the last Power value after the
+  unit switches off).
 - Time when Home Assistant was off, or the cloud was unreachable for more than
   15 minutes, is not counted.
 

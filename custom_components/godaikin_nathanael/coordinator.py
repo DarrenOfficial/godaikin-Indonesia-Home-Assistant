@@ -76,11 +76,19 @@ class GodaikinDataUpdateCoordinator(
             # Meter Energy, on-time and cost since the previous Poll.
             utc_now, local_now = dt_util.utcnow(), dt_util.now()
             for aircond in airconds:
-                connected = aircond.is_connected
+                is_on = aircond.is_connected and aircond.is_on
+                # Sta_ODPwrCon keeps its last value after the unit is switched
+                # off (seen: 1134 W with Set_OnOff=0 and Sta_CpOnOff=0), so only
+                # count it while the unit is on and its compressor is running.
+                compressor_running = bool(aircond.shadowState.Sta_CpOnOff)
                 self.energy.sample(
                     aircond.unique_id,
-                    power_w=aircond.shadowState.Sta_ODPwrCon if connected else 0,
-                    is_on=connected and aircond.is_on,
+                    power_w=(
+                        aircond.shadowState.Sta_ODPwrCon
+                        if is_on and compressor_running
+                        else 0
+                    ),
+                    is_on=is_on,
                     utc_now=utc_now,
                     local_now=local_now,
                 )
