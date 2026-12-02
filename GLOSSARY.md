@@ -31,3 +31,21 @@ _Avoid_: consumption, energy
 **Energy**:
 Power accumulated over time by the integration (kWh); the unit does not report it.
 _Avoid_: power, usage
+
+## Energy meter
+
+**Running Time**:
+How long a unit was switched on, whether or not its compressor was running.
+_Avoid_: uptime, on-time, compressor time
+
+**Rate**:
+The price of one kWh, set by the user (default the PLN tariff).
+_Avoid_: tariff, price
+
+**Energy Cost**:
+Energy priced at the Rate in force when that Energy was used.
+_Avoid_: bill, cost
+
+**Period**:
+A local calendar day, week (starting Monday), month or year over which Energy, Running Time and Energy Cost are totalled.
+_Avoid_: interval, cycle
