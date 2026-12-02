@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import (
     TimestampDataUpdateCoordinator,
     UpdateFailed,
@@ -16,7 +17,17 @@ from homeassistant.helpers.update_coordinator import (
 
 from .api import ApiClient
 from .auth import AuthClient
-from .energy import EnergyCounter
+from homeassistant.util import dt as dt_util
+
+from .const import (
+    CONF_ENERGY_CURRENCY,
+    CONF_ENERGY_RATE,
+    DEFAULT_ENERGY_CURRENCY,
+    DEFAULT_ENERGY_RATE,
+    ENERGY_STORAGE_KEY,
+    ENERGY_STORAGE_VERSION,
+)
+from .energy import EnergyMeter
 from .types import Aircond, UniqueID
 
 if TYPE_CHECKING:
@@ -38,7 +49,15 @@ class GodaikinDataUpdateCoordinator(
     ) -> None:
         """Initialize the coordinator."""
         self.api = api_client
-        self.energy = EnergyCounter()
+        self.energy = EnergyMeter(
+            rate=config_entry.options.get(CONF_ENERGY_RATE, DEFAULT_ENERGY_RATE)
+        )
+        self.currency: str = config_entry.options.get(
+            CONF_ENERGY_CURRENCY, DEFAULT_ENERGY_CURRENCY
+        )
+        self._energy_store: Store[dict[str, Any]] = Store(
+            hass, ENERGY_STORAGE_VERSION, ENERGY_STORAGE_KEY
+        )
         self.mold_proof: MoldProofManager | None = None
 
         super().__init__(
@@ -54,9 +73,18 @@ class GodaikinDataUpdateCoordinator(
         try:
             airconds = await self.api.get_airconds()
 
-            # Update energy for each aircond
+            # Meter Energy, on-time and cost since the previous Poll.
+            utc_now, local_now = dt_util.utcnow(), dt_util.now()
             for aircond in airconds:
-                self.energy.accumulate_energy_usage_for_aircond(aircond)
+                connected = aircond.is_connected
+                self.energy.sample(
+                    aircond.unique_id,
+                    power_w=aircond.shadowState.Sta_ODPwrCon if connected else 0,
+                    is_on=connected and aircond.is_on,
+                    utc_now=utc_now,
+                    local_now=local_now,
+                )
+            self._energy_store.async_delay_save(self.energy.to_dict, 60)
 
             # Dump full shadow state each poll to help diagnose unexpected
             # state changes (e.g. an AC turning off from a timer/schedule).
@@ -74,6 +102,14 @@ class GodaikinDataUpdateCoordinator(
         except Exception as err:
             raise UpdateFailed(f"Error communicating with API: {err}") from err
 
+    async def async_load_energy(self) -> None:
+        """Restore the energy meters saved before the last shutdown."""
+        self.energy.load(await self._energy_store.async_load())
+
+    async def async_save_energy(self) -> None:
+        """Save the energy meters now (on unload)."""
+        await self._energy_store.async_save(self.energy.to_dict())
+
     def get_energy_usage(self, unique_id: UniqueID) -> float:
         """Get energy usage for an air conditioner."""
-        return self.energy.get_energy_usage(unique_id)
+        return self.energy.total(unique_id).kwh

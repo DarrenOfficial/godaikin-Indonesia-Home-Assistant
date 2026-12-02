@@ -40,6 +40,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         config_entry=entry,
     )
 
+    # Restore energy meters before the first Poll samples into them
+    await coordinator.async_load_energy()
+
     # Fetch initial data
     try:
         await coordinator.async_config_entry_first_refresh()
@@ -78,6 +81,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Clean up resources and remove coordinator from hass.data
     if unload_ok:
         coordinator = hass.data[DOMAIN].pop(entry.entry_id)
+        await coordinator.async_save_energy()
         # Close aiohttp session
         await coordinator.api.session.close()
 

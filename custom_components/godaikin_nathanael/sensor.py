@@ -25,7 +25,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from homeassistant.util import dt as dt_util
+
 from .const import DOMAIN
+from .energy import PERIODS, Totals, period_start
 from .coordinator import GodaikinDataUpdateCoordinator
 from .types import Aircond, UniqueID
 
@@ -49,6 +52,7 @@ async def async_setup_entry(
                 GodaikinIndoorTempSensor(coordinator, unique_id),
                 GodaikinOutdoorTempSensor(coordinator, unique_id),
                 GodaikinEnergySensor(coordinator, unique_id),
+                GodaikinEnergyRateSensor(coordinator, unique_id),
                 GodaikinMoldProofRemainingSensor(coordinator, unique_id),
                 GodaikinTimerStateSensor(coordinator, unique_id),
                 GodaikinErrorCodeSensor(coordinator, unique_id),
@@ -60,6 +64,12 @@ async def async_setup_entry(
                 GodaikinIndoorFanRpmSensor(coordinator, unique_id),
                 GodaikinOutdoorFanRpmSensor(coordinator, unique_id),
             ]
+        )
+        entities.extend(
+            GodaikinMeterSensor(coordinator, unique_id, metric, period)
+            for metric in METRICS
+            for period in (*PERIODS, None)
+            if not (metric == "energy" and period is None)  # = GodaikinEnergySensor
         )
         # Units without a humidity sensor report Sta_IDRh as 0 when off and
         # 255 (invalid sentinel, not a real relative-humidity reading) when
@@ -213,8 +223,150 @@ class GodaikinEnergySensor(GodaikinSensorBase):
 
     @property
     def native_value(self) -> float | None:
-        """Return the energy consumption."""
-        return round(self.coordinator.get_energy_usage(self._unique_id), 2)
+        """Return the all-time metered energy (saved across restarts)."""
+        return round(self.coordinator.get_energy_usage(self._unique_id), 3)
+
+    @property
+    def available(self) -> bool:
+        """Meter values stay readable while the cloud or unit is offline."""
+        return self._unique_id in self.coordinator.data
+
+
+METRICS = ("energy", "running_time", "energy_cost")
+
+_PERIOD_LABEL = {
+    "day": "Today",
+    "week": "This Week",
+    "month": "This Month",
+    "year": "This Year",
+}
+_METRIC_LABEL = {
+    "energy": "Energy",
+    "running_time": "Running Time",
+    "energy_cost": "Energy Cost",
+}
+
+
+def _metric_value(totals: Totals, metric: str) -> float:
+    if metric == "energy":
+        return round(totals.kwh, 3)
+    if metric == "running_time":
+        return round(totals.on_seconds / 3600, 2)
+    return round(totals.cost, 2)
+
+
+class GodaikinMeterSensor(GodaikinSensorBase):
+    """Energy, Running Time or Energy Cost, all-time or for the current period.
+
+    Values come from the integration's own energy meter, which is saved
+    across restarts. Period sensors restart from zero at the start of each
+    local day / week (Monday) / month / year; the previous period's value is
+    kept as an attribute.
+    """
+
+    def __init__(
+        self,
+        coordinator: GodaikinDataUpdateCoordinator,
+        unique_id: UniqueID,
+        metric: str,
+        period: str | None,
+    ) -> None:
+        """Initialize the meter sensor."""
+        key = metric if period is None else f"{metric}_{period}"
+        super().__init__(coordinator, unique_id, key)
+        self._metric = metric
+        self._period = period
+        label = _METRIC_LABEL[metric]
+        if period is not None:
+            label = f"{label} {_PERIOD_LABEL[period]}"
+        self._attr_name = f"{self.aircond.ACName} {label}"
+
+        if metric == "energy":
+            self._attr_device_class = SensorDeviceClass.ENERGY
+            self._attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
+            self._attr_state_class = SensorStateClass.TOTAL_INCREASING
+            self._attr_suggested_display_precision = 2
+        elif metric == "running_time":
+            self._attr_device_class = SensorDeviceClass.DURATION
+            self._attr_native_unit_of_measurement = UnitOfTime.HOURS
+            self._attr_state_class = SensorStateClass.TOTAL_INCREASING
+            self._attr_suggested_display_precision = 1
+            self._attr_icon = "mdi:timer-outline"
+        else:
+            self._attr_device_class = SensorDeviceClass.MONETARY
+            self._attr_native_unit_of_measurement = coordinator.currency
+            self._attr_state_class = SensorStateClass.TOTAL
+            self._attr_suggested_display_precision = 0
+
+    @property
+    def available(self) -> bool:
+        """Meter values stay readable while the cloud or unit is offline."""
+        return self._unique_id in self.coordinator.data
+
+    def _totals(self) -> Totals:
+        energy = self.coordinator.energy
+        if self._period is None:
+            return energy.total(self._unique_id)
+        return energy.period(self._unique_id, self._period).current
+
+    @property
+    def native_value(self) -> float:
+        """Return the metered value."""
+        return _metric_value(self._totals(), self._metric)
+
+    @property
+    def last_reset(self):
+        """Start of the current period (cost sensors only)."""
+        if self._metric != "energy_cost" or self._period is None:
+            return None
+        key = self.coordinator.energy.period(self._unique_id, self._period).key
+        if not key:
+            return None
+        return dt_util.start_of_local_day(period_start(self._period, key))
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the previous period's value (and the rate for cost)."""
+        attrs: dict[str, Any] = {}
+        if self._period is not None:
+            meter = self.coordinator.energy.period(self._unique_id, self._period)
+            attrs["period"] = meter.key or None
+            attrs["previous_period"] = meter.previous_key
+            attrs["previous_value"] = (
+                _metric_value(meter.previous, self._metric) if meter.previous else None
+            )
+        if self._metric == "energy_cost":
+            attrs["rate_per_kwh"] = self.coordinator.energy.rate
+        return attrs
+
+
+class GodaikinEnergyRateSensor(GodaikinSensorBase):
+    """The configured electricity price, usable as the Energy dashboard price."""
+
+    _attr_icon = "mdi:cash"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(
+        self,
+        coordinator: GodaikinDataUpdateCoordinator,
+        unique_id: UniqueID,
+    ) -> None:
+        """Initialize the rate sensor."""
+        super().__init__(coordinator, unique_id, "energy_rate")
+        self._attr_name = f"{self.aircond.ACName} Electricity Rate"
+        self._attr_native_unit_of_measurement = (
+            f"{coordinator.currency}/{UnitOfEnergy.KILO_WATT_HOUR}"
+        )
+
+    @property
+    def available(self) -> bool:
+        """The rate is a setting, always available."""
+        return True
+
+    @property
+    def native_value(self) -> float:
+        """Return the configured rate per kWh."""
+        return self.coordinator.energy.rate
 
 
 class GodaikinMoldProofRemainingSensor(GodaikinSensorBase):

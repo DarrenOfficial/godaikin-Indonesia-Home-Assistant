@@ -61,6 +61,9 @@ async def async_get_config_entry_diagnostics(
             "subnet_mask": aircond.subnetMask,
             "energy": {
                 "accumulated_kwh": round(coordinator.get_energy_usage(unique_id), 3),
+                "rate_per_kwh": coordinator.energy.rate,
+                "currency": coordinator.currency,
+                "meter": coordinator.energy.to_dict().get(unique_id),
             },
         }
         diagnostics_data["devices"].append(device_data)

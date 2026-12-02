@@ -16,7 +16,15 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .api import ApiClient
 from .auth import AuthClient, AuthError
-from .const import CONF_MOLD_PROOF_DURATION, DEFAULT_MOLD_PROOF_DURATION, DOMAIN
+from .const import (
+    CONF_ENERGY_CURRENCY,
+    CONF_ENERGY_RATE,
+    CONF_MOLD_PROOF_DURATION,
+    DEFAULT_ENERGY_CURRENCY,
+    DEFAULT_ENERGY_RATE,
+    DEFAULT_MOLD_PROOF_DURATION,
+    DOMAIN,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -133,6 +141,19 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                             CONF_MOLD_PROOF_DURATION, DEFAULT_MOLD_PROOF_DURATION
                         ),
                     ): vol.All(vol.Coerce(int), vol.Range(min=1, max=180)),
+                    vol.Optional(
+                        CONF_ENERGY_CURRENCY,
+    CONF_ENERGY_RATE,
+                        default=self.config_entry.options.get(
+                            CONF_ENERGY_RATE, DEFAULT_ENERGY_RATE
+                        ),
+                    ): vol.All(vol.Coerce(float), vol.Range(min=0)),
+                    vol.Optional(
+                        CONF_ENERGY_CURRENCY,
+                        default=self.config_entry.options.get(
+                            CONF_ENERGY_CURRENCY, DEFAULT_ENERGY_CURRENCY
+                        ),
+                    ): vol.All(str, vol.Upper, vol.Match(r"^[A-Z]{3}$")),
                 }
             ),
         )

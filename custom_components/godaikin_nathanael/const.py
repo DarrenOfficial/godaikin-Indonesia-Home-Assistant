@@ -11,14 +11,20 @@ DEVICE_BASE_URL = "https://jm41kogy2b.execute-api.ap-southeast-1.amazonaws.com/p
 # Storage
 STORAGE_KEY = "godaikin_nathanael_mold_proof"
 STORAGE_VERSION = 1
+ENERGY_STORAGE_KEY = "godaikin_nathanael_energy"
+ENERGY_STORAGE_VERSION = 1
 
 # Configuration keys
 CONF_MOLD_PROOF_DURATION = "mold_proof_duration"
 CONF_MOLD_PROOF_ENABLED = "mold_proof_enabled"
+CONF_ENERGY_RATE = "energy_rate"
+CONF_ENERGY_CURRENCY = "energy_currency"
 
 # Defaults
 DEFAULT_MOLD_PROOF_DURATION = 60  # minutes
 DEFAULT_MOLD_PROOF_ENABLED = False
+DEFAULT_ENERGY_RATE = 1630.31  # PLN tariff, IDR per kWh
+DEFAULT_ENERGY_CURRENCY = "IDR"
 
 # Platforms
 PLATFORMS = ["climate", "sensor", "binary_sensor", "light", "switch"]
