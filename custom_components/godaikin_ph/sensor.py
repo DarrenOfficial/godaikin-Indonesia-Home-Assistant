@@ -352,8 +352,12 @@ class GodaikinCurrentSensor(GodaikinSensorBase):
 
     @property
     def native_value(self) -> float | None:
-        """Return the outdoor unit current draw."""
-        return self.aircond.shadowState.Sta_ODCurrConsp
+        """Return the outdoor unit current draw.
+
+        Sta_ODCurrConsp is reported in 0.1 A steps: 52 alongside a 1183 W
+        Sta_ODPwrCon reading is 5.2 A (~227 V), not 52 A.
+        """
+        return self.aircond.shadowState.Sta_ODCurrConsp / 10
 
 
 class GodaikinIndoorCoilTempSensor(GodaikinSensorBase):
