@@ -14,7 +14,8 @@ Tested with **Daikin Nusantara Alpha Inverter (FTKH series)** units in Indonesia
 - Fan speeds
 - Eco/Breeze/Powerful/Sleep preset modes
 - Vertical and Horizontal fan swings
-- Power and Energy sensors
+- Power sensor and a built-in energy meter: kWh, running time and electricity
+  cost per day / week / month / year (default PLN rate Rp 1630.31/kWh, configurable)
 - Comprehensive diagnostics:
   - Compressor frequency, current, and running status
   - Indoor/Outdoor coil and discharge temperatures
@@ -23,6 +24,7 @@ Tested with **Daikin Nusantara Alpha Inverter (FTKH series)** units in Indonesia
   - Humidity sensor (when available)
 - Status LED control
 - Streamer (air purification) control
+- Silent, Mold Suppression, Auto Coil Clean and iCool X switches (only on units that support them)
 - Simulated mold-proof
 
 ## Installation
@@ -64,8 +66,37 @@ For each air conditioner, the following entities will be created:
 - **Indoor Temperature**: Indoor room temperature (°C)
 - **Outdoor Temperature**: Outdoor air temperature (°C)
 - **Indoor Humidity**: Indoor relative humidity (%) — available on units with humidity sensing
-- **Energy**: Total energy consumption (kWh). This counter resets every time HA restarts.
 - **Mold-proof remaining**: Remaining time in mold-proof mode
+
+### Energy Meter
+The GO DAIKIN app doesn't show energy history, so the integration keeps its own meter.
+It multiplies the Power the unit reports by the time between updates, counts how long
+the unit is switched on, and prices the energy at your electricity rate. The meter is
+saved, so it **survives Home Assistant restarts**.
+
+| Sensor | All time | Today | This Week | This Month | This Year |
+|---|---|---|---|---|---|
+| Energy (kWh) | `Energy` | `Energy Today` | `Energy This Week` | `Energy This Month` | `Energy This Year` |
+| Running Time (h) | `Running Time` | `Running Time Today` | `Running Time This Week` | `Running Time This Month` | `Running Time This Year` |
+| Energy Cost (IDR) | `Energy Cost` | `Energy Cost Today` | `Energy Cost This Week` | `Energy Cost This Month` | `Energy Cost This Year` |
+
+- Periods follow Home Assistant's time zone; weeks start on Monday.
+- Each period sensor restarts from 0 when a new period begins. The finished period's
+  value stays available in the `previous_value` attribute (with `previous_period`,
+  e.g. `2026-11` for last month).
+- **Electricity Rate** (diagnostic) shows the configured price, so you can also use it
+  as the price entity in Home Assistant's Energy dashboard. Add the `Energy` sensor
+  there as an individual device to get HA's own charts.
+- Change the rate and currency in **Settings → Devices & Services → GO DAIKIN
+  (Nathanael) → Configure**. Default: **1630.31 IDR per kWh** (PLN). A new rate applies
+  from then on; cost already counted keeps the old rate.
+
+Accuracy notes:
+- The unit only reports fresh readings about every 10 minutes, so energy is an
+  estimate built from those readings, not a utility-grade meter.
+- Power is the outdoor unit's reported consumption.
+- Time when Home Assistant was off, or the cloud was unreachable for more than
+  15 minutes, is not counted.
 
 ### Diagnostic Sensors
 Advanced telemetry, enabled by default:
@@ -82,6 +113,12 @@ Advanced telemetry, enabled by default:
 ### Configuration
 - **Mold-proof**: After the aircond is turned off, run it on fan mode for an hour to reduce mold and bacteria buildup. This is simulated and does not use Daikin's built-in mold-proof mode.
 - **Status LED**: Control the air conditioner's status LED light (if supported)
+- **Silent**, **Mold Suppression**, **Auto Coil Clean**, **iCool X**: on/off switches for
+  the unit's own features, created only when the unit reports supporting them. These
+  map to raw fields whose exact behaviour Daikin doesn't document; check the AC and
+  the GO DAIKIN app after trying one.
+- **Coil Cleaning**: shows when a coil cleaning cycle is running
+- **Options** (Configure button): mold-proof duration, electricity rate, currency
 
 ## Troubleshooting
 
@@ -94,8 +131,18 @@ Advanced telemetry, enabled by default:
 - Ensure your GO DAIKIN subscription is active
 
 ### Entities Not Updating
+- Readings (temperatures, power, current…) only change about every 10 minutes. The
+  unit sends them to the GO DAIKIN cloud on that schedule, and polling faster can't
+  make them fresher. Settings you change (mode, temperature, fan) show up right away.
 - Check the integration logs in Settings → System → Logs
 - Verify your internet connection
+
+### Can it work locally / without the cloud?
+No. The unit's WiFi module has no local interface (no open network ports); it only
+talks to the GO DAIKIN cloud.
+
+### Turning off the beep
+Not possible from Home Assistant: the GO DAIKIN cloud has no setting for the beep.
 
 ## Development
 
@@ -103,9 +150,9 @@ This integration uses the GO DAIKIN cloud API to control Daikin air conditioners
 
 ## Support
 
-For issues and feature requests, please use the [GitHub issue tracker](https://github.com/ianpogi5/godaikin-ph-ha/issues).
+For issues and feature requests, please use the [GitHub issue tracker](https://github.com/DarrenOfficial/godaikin-Indonesia-Home-Assistant/issues).
 
-This is a Philippine-region fork of the original [doubleukay/godaikin-ha](https://github.com/doubleukay/godaikin-ha).
+This is a fork of [ianpogi5/godaikin-ph-ha](https://github.com/ianpogi5/godaikin-ph-ha) (Philippine region), itself a fork of the original [doubleukay/godaikin-ha](https://github.com/doubleukay/godaikin-ha).
 
 ## License
 
