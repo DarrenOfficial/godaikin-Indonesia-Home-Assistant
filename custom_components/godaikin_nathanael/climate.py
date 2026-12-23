@@ -210,7 +210,9 @@ class GodaikinClimate(CoordinatorEntity[GodaikinDataUpdateCoordinator], ClimateE
             modes.append(AircondPreset.COMFORT.value)
         if state.Ena_Ecoplus:
             modes.append(AircondPreset.ECO.value)
-        if state.Ena_Silent:
+        # Bar_* flags mark features the unit bars (the GO DAIKIN app hides
+        # them): an FTKH reports Bar_Sleep=1 and its app has no Sleep button.
+        if state.Ena_Silent and not state.Bar_Sleep:
             modes.append(AircondPreset.SLEEP.value)
 
         return modes
