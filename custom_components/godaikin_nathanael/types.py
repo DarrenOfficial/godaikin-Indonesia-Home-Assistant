@@ -169,17 +169,20 @@ class ShadowState:
     # Enable flags for features
     Ena_ACoilCln: int = 0
     Ena_Breeze: int = 0
+    Ena_CFAir: int = 0
     Ena_CKSwing: int = 0
     Ena_Cmode: int = 0
     Ena_CoilCln: int = 0
     Ena_DOTA: int = 0
     Ena_Ecoplus: int = 0
     Ena_Icoolx: int = 0
+    Ena_IntEye: int = 0
     Ena_LEDOff: int = 0
     Ena_LRStep: int = 0
     Ena_LRSwing: int = 0
     Ena_MDemand: int = 0
     Ena_MoSupp: int = 0
+    Ena_ODQuiet: int = 0
     Ena_PwrInd: int = 0
     Ena_Sense: int = 0
     Ena_Silent: int = 0
@@ -208,6 +211,7 @@ class ShadowState:
     # Settings
     Set_ACoilCln: int = 0
     Set_Breeze: int = 0
+    Set_CFAir: int = 0
     Set_CKSwing: int = 0
     Set_CoilCln: int = 0
     Set_CommStep: int = 0
@@ -215,12 +219,14 @@ class ShadowState:
     Set_Fan: int = 0
     Set_FanExtend: int = 0
     Set_Icoolx: int = 0
+    Set_IntEye: int = 0
     Set_Ion: int = 0
     Set_LEDOff: int = 0
     Set_LRLvr: int = 0
     Set_MDemand: int = 0
     Set_MoSupp: int = 0
     Set_Mode: int = 0  # Operating mode (0=Off, 1=Auto, 2=Heat, 3=Cool, 4=Dry, 5=Fan)
+    Set_ODQuiet: int = 0
     Set_OnOff: int = 0  # Power state (0=Off, 1=On)
     Set_PL: int = 0
     Set_Pdown: int = 0

@@ -76,7 +76,7 @@ FEATURE_SWITCHES: tuple[FeatureSwitchDescription, ...] = (
         label="Mold Suppression",
         enable_field="Ena_MoSupp",
         set_field="Set_MoSupp",
-        icon="mdi:water-off",
+        icon="mdi:virus-off",
         entity_category=EntityCategory.CONFIG,
     ),
     FeatureSwitchDescription(
@@ -84,7 +84,7 @@ FEATURE_SWITCHES: tuple[FeatureSwitchDescription, ...] = (
         label="Auto Coil Clean",
         enable_field="Ena_ACoilCln",
         set_field="Set_ACoilCln",
-        icon="mdi:air-filter",
+        icon="mdi:autorenew",
         entity_category=EntityCategory.CONFIG,
     ),
     FeatureSwitchDescription(
@@ -93,6 +93,30 @@ FEATURE_SWITCHES: tuple[FeatureSwitchDescription, ...] = (
         enable_field="Ena_Icoolx",
         set_field="Set_Icoolx",
         icon="mdi:snowflake",
+    ),
+    FeatureSwitchDescription(
+        key="outdoor_quiet",
+        label="Outdoor Quiet",
+        enable_field="Ena_ODQuiet",
+        set_field="Set_ODQuiet",
+        icon="mdi:volume-low",
+    ),
+    # Turning this on makes the unit switch its swing off, and it doesn't
+    # restore the swing afterwards.
+    FeatureSwitchDescription(
+        key="comfort_airflow",
+        label="Comfort Airflow",
+        enable_field="Ena_CFAir",
+        set_field="Set_CFAir",
+        icon="mdi:weather-windy",
+    ),
+    # The unit also accepts 2; what the two values mean isn't known.
+    FeatureSwitchDescription(
+        key="intelligent_eye",
+        label="Intelligent Eye",
+        enable_field="Ena_IntEye",
+        set_field="Set_IntEye",
+        icon="mdi:eye",
     ),
 )
 
