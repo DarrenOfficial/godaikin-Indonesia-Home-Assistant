@@ -1,0 +1,60 @@
+{
+    "entity": {
+        "climate": {
+            "five_fan_levels": {
+                "state_attributes": {
+                    "fan_mode": {
+                        "state": {
+                            "quiet": "mdi:weather-night",
+                            "low": "mdi:fan-speed-1",
+                            "medium_low": "mdi:fan-speed-1",
+                            "medium": "mdi:fan-speed-2",
+                            "medium_high": "mdi:fan-speed-3",
+                            "high": "mdi:fan-speed-3"
+                        }
+                    },
+                    "preset_mode": {
+                        "state": {
+                            "low_watt_1": "mdi:lightning-bolt-outline",
+                            "low_watt_2": "mdi:lightning-bolt-outline",
+                            "smart_humid_low": "mdi:water-percent",
+                            "smart_humid_medium": "mdi:water-percent",
+                            "smart_humid_high": "mdi:water-percent",
+                            "smart_anti_mould": "mdi:virus-off",
+                            "outdoor_quiet": "mdi:volume-low",
+                            "comfort_airflow": "mdi:weather-windy",
+                            "intelligent_eye": "mdi:eye"
+                        }
+                    }
+                }
+            },
+            "three_fan_levels": {
+                "state_attributes": {
+                    "fan_mode": {
+                        "state": {
+                            "quiet": "mdi:weather-night",
+                            "low": "mdi:fan-speed-1",
+                            "medium_low": "mdi:fan-speed-1",
+                            "medium": "mdi:fan-speed-2",
+                            "medium_high": "mdi:fan-speed-3",
+                            "high": "mdi:fan-speed-3"
+                        }
+                    },
+                    "preset_mode": {
+                        "state": {
+                            "low_watt_1": "mdi:lightning-bolt-outline",
+                            "low_watt_2": "mdi:lightning-bolt-outline",
+                            "smart_humid_low": "mdi:water-percent",
+                            "smart_humid_medium": "mdi:water-percent",
+                            "smart_humid_high": "mdi:water-percent",
+                            "smart_anti_mould": "mdi:virus-off",
+                            "outdoor_quiet": "mdi:volume-low",
+                            "comfort_airflow": "mdi:weather-windy",
+                            "intelligent_eye": "mdi:eye"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -13,19 +13,20 @@ from homeassistant.components.climate import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from . import features
 from .const import (
     DOMAIN,
-    FAN_MODES,
     MAX_TEMP,
     MIN_TEMP,
     PRECISION,
     TEMP_STEP,
 )
 from .coordinator import GodaikinDataUpdateCoordinator
-from .types import Aircond, AircondMode, AircondPreset, AircondSwing, FanSpeed, UniqueID
+from .types import Aircond, AircondMode, AircondSwing, UniqueID
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -73,6 +74,12 @@ class GodaikinClimate(CoordinatorEntity[GodaikinDataUpdateCoordinator], ClimateE
         super().__init__(coordinator)
         self._unique_id = unique_id
         self._attr_unique_id = unique_id
+        # Labels the fan levels like the GO DAIKIN app (translations/en.json)
+        self._attr_translation_key = (
+            "five_fan_levels"
+            if features.has_five_fan_levels(self.aircond.shadowState)
+            else "three_fan_levels"
+        )
 
     @property
     def aircond(self) -> Aircond:
@@ -140,15 +147,14 @@ class GodaikinClimate(CoordinatorEntity[GodaikinDataUpdateCoordinator], ClimateE
         ):
             state = self.coordinator.mold_proof.get_state(self._unique_id)
             if state:
-                return state.previous_fan_speed.name.lower()
+                return state.previous_fan_mode
 
-        fan_speed = FanSpeed(self.aircond.shadowState.Set_Fan)
-        return fan_speed.name.lower()
+        return features.fan_mode(self.aircond.shadowState)
 
     @property
     def fan_modes(self) -> list[str]:
         """Return the list of available fan modes."""
-        return FAN_MODES
+        return features.fan_modes(self.aircond.shadowState)
 
     @property
     def swing_mode(self) -> str | None:
@@ -187,35 +193,12 @@ class GodaikinClimate(CoordinatorEntity[GodaikinDataUpdateCoordinator], ClimateE
     @property
     def preset_mode(self) -> str | None:
         """Return the current preset mode."""
-        state = self.aircond.shadowState
-        if state.Set_Turbo:
-            return AircondPreset.BOOST.value
-        elif state.Set_Breeze:
-            return AircondPreset.COMFORT.value
-        elif state.Set_Ecoplus:
-            return AircondPreset.ECO.value
-        elif state.Set_Sleep:
-            return AircondPreset.SLEEP.value
-        return AircondPreset.NONE.value
+        return features.preset_mode(self.aircond.shadowState)
 
     @property
     def preset_modes(self) -> list[str]:
         """Return the list of available preset modes."""
-        state = self.aircond.shadowState
-        modes: list[str] = [AircondPreset.NONE.value]
-
-        if state.Ena_Turbo:
-            modes.append(AircondPreset.BOOST.value)
-        if state.Ena_Breeze:
-            modes.append(AircondPreset.COMFORT.value)
-        if state.Ena_Ecoplus:
-            modes.append(AircondPreset.ECO.value)
-        # Bar_* flags mark features the unit bars (the GO DAIKIN app hides
-        # them): an FTKH reports Bar_Sleep=1 and its app has no Sleep button.
-        if state.Ena_Silent and not state.Bar_Sleep:
-            modes.append(AircondPreset.SLEEP.value)
-
-        return modes
+        return features.preset_modes(self.aircond.shadowState)
 
     @property
     def supported_features(self) -> int:
@@ -256,7 +239,9 @@ class GodaikinClimate(CoordinatorEntity[GodaikinDataUpdateCoordinator], ClimateE
                 # Only start mold-proof if coming from cool or dry mode
                 current_mode = AircondMode(self.aircond.shadowState.Set_Mode)
                 if current_mode in (AircondMode.COOL, AircondMode.DRY):
-                    prev_fan = FanSpeed(self.aircond.shadowState.Set_Fan)
+                    prev_fan = (
+                        features.fan_mode(self.aircond.shadowState) or features.FAN_AUTO
+                    )
                     await self.coordinator.mold_proof.start_mold_proof(
                         self._unique_id, current_mode, prev_fan
                     )
@@ -286,35 +271,37 @@ class GodaikinClimate(CoordinatorEntity[GodaikinDataUpdateCoordinator], ClimateE
 
     async def async_set_fan_mode(self, fan_mode: str) -> None:
         """Set new fan mode."""
-        fan = FanSpeed[fan_mode.upper()]
-        await self.coordinator.api.set_fan_mode(self._unique_id, fan=fan)
+        await self.coordinator.api.set_fan_mode(self._unique_id, fan_mode)
         await self.coordinator.async_request_refresh()
 
     async def async_set_swing_mode(self, swing_mode: str) -> None:
         """Set new swing mode."""
         swing = AircondSwing[swing_mode.upper()]
-        await self.coordinator.api.set_swing(
-            self._unique_id, swing=swing, horizontal=False
-        )
+        await self.coordinator.api.send(self._unique_id, features.swing_payload(swing))
         await self.coordinator.async_request_refresh()
 
     async def async_set_swing_horizontal_mode(self, swing_horizontal_mode: str) -> None:
         """Set new horizontal swing mode."""
         swing = AircondSwing[swing_horizontal_mode.upper()]
-        await self.coordinator.api.set_swing(
-            self._unique_id, swing=swing, horizontal=True
+        await self.coordinator.api.send(
+            self._unique_id,
+            features.swing_horizontal_payload(self.aircond.shadowState, swing),
         )
         await self.coordinator.async_request_refresh()
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         """Set new preset mode."""
-        try:
-            preset = AircondPreset(preset_mode)
-        except ValueError:
-            _LOGGER.warning("Unknown preset mode: %s", preset_mode)
-            preset = AircondPreset.NONE
+        state = self.aircond.shadowState
+        if not features.allows_mode(state, preset_mode):
+            modes = features.PRESETS[preset_mode].modes or ()
+            raise ServiceValidationError(
+                f"{preset_mode.replace('_', ' ').title()} only works in "
+                f"{' and '.join(mode.name.title() for mode in modes)} mode"
+            )
 
-        await self.coordinator.api.set_preset(self._unique_id, preset=preset)
+        await self.coordinator.api.send(
+            self._unique_id, features.preset_payload(state, preset_mode)
+        )
         await self.coordinator.async_request_refresh()
 
     async def async_turn_on(self) -> None:
@@ -327,7 +314,7 @@ class GodaikinClimate(CoordinatorEntity[GodaikinDataUpdateCoordinator], ClimateE
             if was_active:
                 _LOGGER.debug("Mold-proof interrupted for turn on")
                 # Restore previous fan speed
-                await self.coordinator.api.set_fan_mode(self._unique_id, fan=prev_fan)
+                await self.coordinator.api.set_fan_mode(self._unique_id, prev_fan)
 
         await self.coordinator.api.turn_on(self._unique_id)
         await self.coordinator.async_request_refresh()

@@ -16,6 +16,8 @@ ENERGY_STORAGE_VERSION = 1
 # Unit names, keys and addresses, so units can be reached without the cloud.
 UNITS_STORAGE_KEY = "godaikin_nathanael_units"
 UNITS_STORAGE_VERSION = 1
+TIMERS_STORAGE_KEY = "godaikin_nathanael_timers"
+TIMERS_STORAGE_VERSION = 1
 
 # Configuration keys
 CONF_MOLD_PROOF_DURATION = "mold_proof_duration"
@@ -31,11 +33,18 @@ DEFAULT_ENERGY_RATE = 1630.31  # PLN tariff, IDR per kWh
 DEFAULT_ENERGY_CURRENCY = "IDR"
 
 # Platforms
-PLATFORMS = ["climate", "sensor", "binary_sensor", "light", "switch"]
+PLATFORMS = [
+    "climate",
+    "sensor",
+    "binary_sensor",
+    "light",
+    "switch",
+    "select",
+    "number",
+]
 
 # HVAC modes
 HVAC_MODES = ["off", "cool", "dry", "fan_only"]
-FAN_MODES = ["auto", "low", "medium", "high"]
 
 # Temperature settings
 MIN_TEMP = 16

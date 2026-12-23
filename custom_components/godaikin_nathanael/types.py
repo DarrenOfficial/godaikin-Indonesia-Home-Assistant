@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import datetime
-from enum import Enum, IntEnum
+from enum import IntEnum
 from typing import Optional, Dict, Any, NewType
 
 UniqueID = NewType("UniqueID", str)
@@ -220,6 +220,7 @@ class ShadowState:
     Set_FanExtend: int = 0
     Set_Icoolx: int = 0
     Set_IntEye: int = 0
+    Set_IntEyeNotif: int = 0
     Set_Ion: int = 0
     Set_LEDOff: int = 0
     Set_LRLvr: int = 0
@@ -438,14 +439,6 @@ class AircondMode(IntEnum):
     DRY = 4
 
 
-class FanSpeed(IntEnum):
-    AUTO = 128
-    UNKNOWN = 1
-    LOW = 2
-    MEDIUM = 4
-    HIGH = 8
-
-
 class AircondSwing(IntEnum):
     OFF = 0
     STEP_1 = 1
@@ -456,17 +449,8 @@ class AircondSwing(IntEnum):
     AUTO = 15
 
 
-class AircondPreset(Enum):
-    NONE = "none"
-    COMFORT = "comfort"
-    ECO = "eco"
-    BOOST = "boost"
-    SLEEP = "sleep"
-
-
 # HASS mappings
 HVAC_MODES = ["off", "cool", "dry", "fan_only"]
-FAN_MODES = ["auto", "low", "medium", "high"]
 
 # Daikin-specific constants
 MIN_TEMP = 16

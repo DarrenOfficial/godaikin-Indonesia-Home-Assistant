@@ -67,12 +67,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     duration = entry.options.get(CONF_MOLD_PROOF_DURATION, DEFAULT_MOLD_PROOF_DURATION)
     mold_proof_manager.set_duration(duration)
 
+    await coordinator.quick_timers.async_load()
+
     # Store coordinator
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = coordinator
 
     # Forward setup to platforms
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    coordinator.quick_timers.start()
 
     # Register update listener for options changes
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
@@ -88,6 +91,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Clean up resources and remove coordinator from hass.data
     if unload_ok:
         coordinator = hass.data[DOMAIN].pop(entry.entry_id)
+        coordinator.quick_timers.stop()
         await coordinator.async_save_energy()
         # Close aiohttp session
         await coordinator.api.session.close()

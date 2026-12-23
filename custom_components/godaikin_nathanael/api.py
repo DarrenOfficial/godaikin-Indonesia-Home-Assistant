@@ -16,7 +16,8 @@ import aiohttp
 
 from .auth import AuthClient
 from .const import DEVICE_BASE_URL
-from .types import *
+from .features import fan_payload
+from .types import Aircond, AircondMode, UniqueID
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -100,66 +101,18 @@ class ApiClient:
             Set_Mode=mode.value,
         )
 
-    async def set_preset(self, unique_id: UniqueID, preset: AircondPreset):
-        _LOGGER.info("Setting preset %s for %s", preset.value, unique_id)
+    async def send(self, unique_id: UniqueID, payload: dict[str, int]) -> None:
+        """Send Set_* settings, see features.py."""
+        if not payload:
+            return
+        _LOGGER.info("Setting %s for %s", payload, unique_id)
 
-        default_settings = dict(
-            Set_Breeze=0,
-            Set_Ecoplus=0,
-            Set_Silent=0,
-            Set_Sleep=0,
-            Set_SmEcomax=0,
-            Set_SmSleepplus=0,
-            Set_SmPwrfulplus=0,
-            Set_Turbo=0,
-        )
+        await self._set_desired_state(unique_id, **payload)
 
-        match preset:
-            case AircondPreset.NONE:
-                pass
-            case AircondPreset.COMFORT:
-                default_settings["Set_Breeze"] = 1
-            case AircondPreset.ECO:
-                default_settings["Set_Ecoplus"] = 1
-                default_settings["Set_SmEcomax"] = 0
-            case AircondPreset.BOOST:
-                default_settings["Set_Silent"] = 0
-                default_settings["Set_Turbo"] = 1
-            case AircondPreset.SLEEP:
-                default_settings["Set_Sleep"] = 1
-                default_settings["Set_SmSleepplus"] = 0
-
-        await self._set_desired_state(unique_id, **default_settings)
-
-    async def set_fan_mode(self, unique_id: UniqueID, fan: FanSpeed):
-        _LOGGER.info("Setting fan mode %s for %s", fan.value, unique_id)
-
-        await self._set_desired_state(
-            unique_id,
-            Set_Fan=fan.value,
-        )
-
-    async def set_swing(
-        self, unique_id: UniqueID, swing: AircondSwing, horizontal: bool = False
-    ):
-        _LOGGER.info(
-            "Setting swing %s (horizontal=%s) for %s",
-            swing.value,
-            horizontal,
-            unique_id,
-        )
-
-        if horizontal:
-            await self._set_desired_state(
-                unique_id,
-                Set_LRLvr=swing.value,
-            )
-        else:
-            await self._set_desired_state(
-                unique_id,
-                Set_Swing=1 if swing == AircondSwing.AUTO else 0,
-                Set_UDLvr=swing.value,
-            )
+    async def set_fan_mode(self, unique_id: UniqueID, fan_mode: str) -> None:
+        """Set a fan mode from features.fan_modes."""
+        shadow = self.airconds_by_unique_id[unique_id].shadowState
+        await self.send(unique_id, fan_payload(shadow, fan_mode))
 
     async def set_temperature(self, unique_id: UniqueID, temperature: int):
         _LOGGER.info("Setting temperature %s for %s", temperature, unique_id)
@@ -183,12 +136,6 @@ class ApiClient:
         _LOGGER.info("Setting streamer %s for %s", on, unique_id)
 
         await self._set_desired_state(unique_id, Set_Streamer=1 if on else 0)
-
-    async def set_flag(self, unique_id: UniqueID, field: str, on: bool):
-        """Set a simple on/off Set_* field (e.g. Set_Silent, Set_MoSupp)."""
-        _LOGGER.info("Setting %s=%s for %s", field, on, unique_id)
-
-        await self._set_desired_state(unique_id, **{field: 1 if on else 0})
 
     async def set_status_led(self, unique_id: UniqueID, on: bool):
         _LOGGER.info("Setting status LED %s for %s", on, unique_id)

@@ -307,5 +307,16 @@ class LocalFirstClient(ApiClient):
                 )
             else:
                 _LOGGER.debug("Set locally: %s %s", unit.name, state)
+                self._remember(unique_id, unit, state)
                 return
         await super()._set_desired_state(unique_id, **state)
+        self._remember(unique_id, unit, state)
+
+    def _remember(self, unique_id: UniqueID, unit: Unit, state: dict[str, Any]) -> None:
+        """Apply a Command to our copy, so a next one doesn't build on old settings."""
+        for copy in (unit.local_state, unit.cloud_state):
+            if copy:
+                copy.update(state)
+        shadow = self.airconds_by_unique_id[unique_id].shadowState
+        for name, value in state.items():
+            setattr(shadow, name, value)

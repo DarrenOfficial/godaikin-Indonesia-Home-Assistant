@@ -49,6 +49,77 @@
             "mold_proof": {
                 "name": "Mold-proof"
             }
+        },
+        "climate": {
+            "five_fan_levels": {
+                "state_attributes": {
+                    "fan_mode": {
+                        "state": {
+                            "quiet": "Quiet",
+                            "low": "Level 1",
+                            "medium_low": "Level 2",
+                            "medium": "Level 3",
+                            "medium_high": "Level 4",
+                            "high": "Level 5"
+                        }
+                    },
+                    "preset_mode": {
+                        "state": {
+                            "boost": "Powerful",
+                            "low_watt_1": "Low Watt Lv1",
+                            "low_watt_2": "Low Watt Lv2",
+                            "smart_humid_low": "Smart Humid: Low activity",
+                            "smart_humid_medium": "Smart Humid: Medium activity",
+                            "smart_humid_high": "Smart Humid: High activity",
+                            "smart_anti_mould": "Smart Anti-Mould",
+                            "outdoor_quiet": "Outdoor Quiet",
+                            "comfort_airflow": "Comfort Airflow",
+                            "comfort": "Breeze",
+                            "intelligent_eye": "Intelligent Eye"
+                        }
+                    }
+                }
+            },
+            "three_fan_levels": {
+                "state_attributes": {
+                    "fan_mode": {
+                        "state": {
+                            "quiet": "Quiet"
+                        }
+                    },
+                    "preset_mode": {
+                        "state": {
+                            "boost": "Powerful",
+                            "low_watt_1": "Low Watt Lv1",
+                            "low_watt_2": "Low Watt Lv2",
+                            "smart_humid_low": "Smart Humid: Low activity",
+                            "smart_humid_medium": "Smart Humid: Medium activity",
+                            "smart_humid_high": "Smart Humid: High activity",
+                            "smart_anti_mould": "Smart Anti-Mould",
+                            "outdoor_quiet": "Outdoor Quiet",
+                            "comfort_airflow": "Comfort Airflow",
+                            "comfort": "Breeze",
+                            "intelligent_eye": "Intelligent Eye"
+                        }
+                    }
+                }
+            }
+        },
+        "select": {
+            "low_watt": {
+                "state": {
+                    "off": "Off",
+                    "level_1": "Lv1",
+                    "level_2": "Lv2"
+                }
+            },
+            "intelligent_eye_airflow": {
+                "state": {
+                    "off": "Off",
+                    "direct": "Direct",
+                    "indirect": "Indirect"
+                }
+            }
         }
     }
 }

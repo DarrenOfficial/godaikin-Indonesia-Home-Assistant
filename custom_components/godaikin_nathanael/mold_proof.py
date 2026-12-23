@@ -12,7 +12,8 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 
 from .const import STORAGE_KEY, STORAGE_VERSION
-from .types import AircondMode, FanSpeed, UniqueID
+from .features import FAN_AUTO, FAN_LOW
+from .types import AircondMode, UniqueID
 
 if TYPE_CHECKING:
     from .coordinator import GodaikinDataUpdateCoordinator
@@ -27,7 +28,7 @@ class MoldProofState:
     unique_id: UniqueID
     start_time: datetime
     previous_mode: AircondMode
-    previous_fan_speed: FanSpeed
+    previous_fan_mode: str
     cancel_timer: Callable | None = None
 
 
@@ -96,7 +97,7 @@ class MoldProofManager:
         self,
         unique_id: UniqueID,
         previous_mode: AircondMode,
-        previous_fan_speed: FanSpeed,
+        previous_fan_mode: str,
     ) -> None:
         """Start mold-proof operation for a device."""
         if not self.is_enabled(unique_id):
@@ -116,7 +117,7 @@ class MoldProofManager:
         # Set to fan mode with low speed
         try:
             await self.coordinator.api.set_mode(unique_id, mode=AircondMode.FAN_ONLY)
-            await self.coordinator.api.set_fan_mode(unique_id, fan=FanSpeed.LOW)
+            await self.coordinator.api.set_fan_mode(unique_id, FAN_LOW)
         except Exception as err:
             _LOGGER.error("Failed to start mold-proof for %s: %s", unique_id, err)
             return
@@ -126,7 +127,7 @@ class MoldProofManager:
             unique_id=unique_id,
             start_time=datetime.now(),
             previous_mode=previous_mode,
-            previous_fan_speed=previous_fan_speed,
+            previous_fan_mode=previous_fan_mode,
         )
 
         # Schedule automatic turn off
@@ -168,7 +169,7 @@ class MoldProofManager:
                         unique_id, mode=state.previous_mode
                     )
                     await self.coordinator.api.set_fan_mode(
-                        unique_id, fan=state.previous_fan_speed
+                        unique_id, state.previous_fan_mode
                     )
                     await self.coordinator.api.turn_off(unique_id)
                     await self.coordinator.async_request_refresh()
@@ -182,10 +183,10 @@ class MoldProofManager:
                 self._active_states.pop(unique_id, None)
                 break
 
-    async def interrupt_mold_proof(self, unique_id: UniqueID) -> tuple[bool, FanSpeed]:
-        """Interrupt mold-proof and return if it was active and previous fan speed."""
+    async def interrupt_mold_proof(self, unique_id: UniqueID) -> tuple[bool, str]:
+        """Interrupt mold-proof and return if it was active and previous fan mode."""
         if unique_id not in self._active_states:
-            return False, FanSpeed.AUTO
+            return False, FAN_AUTO
 
         state = self._active_states.pop(unique_id)
 
@@ -194,7 +195,7 @@ class MoldProofManager:
             state.cancel_timer()
 
         _LOGGER.info("Mold-proof interrupted for %s", unique_id)
-        return True, state.previous_fan_speed
+        return True, state.previous_fan_mode
 
     def get_state(self, unique_id: UniqueID) -> MoldProofState | None:
         """Get the mold-proof state for a device."""

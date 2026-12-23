@@ -13,8 +13,10 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from . import features
 from .const import DOMAIN
 from .coordinator import GodaikinDataUpdateCoordinator
+from .entity import GodaikinEntity
 from .types import Aircond, UniqueID
 
 _LOGGER = logging.getLogger(__name__)
@@ -44,6 +46,10 @@ async def async_setup_entry(
             for feature in FEATURE_SWITCHES
             if getattr(shadow, feature.enable_field, 0)
         )
+        if shadow.Ena_IntEye:
+            entities.append(GodaikinIntelligentEyeSwitch(coordinator, unique_id))
+        if shadow.Ena_LRSwing:
+            entities.append(Godaikin3DAirflowSwitch(coordinator, unique_id))
 
     async_add_entities(entities)
 
@@ -73,7 +79,7 @@ FEATURE_SWITCHES: tuple[FeatureSwitchDescription, ...] = (
     ),
     FeatureSwitchDescription(
         key="mold_suppression",
-        label="Mold Suppression",
+        label="Smart Anti-Mould",
         enable_field="Ena_MoSupp",
         set_field="Set_MoSupp",
         icon="mdi:virus-off",
@@ -89,10 +95,10 @@ FEATURE_SWITCHES: tuple[FeatureSwitchDescription, ...] = (
     ),
     FeatureSwitchDescription(
         key="icoolx",
-        label="iCool X",
+        label="Smart Humid",
         enable_field="Ena_Icoolx",
         set_field="Set_Icoolx",
-        icon="mdi:snowflake",
+        icon="mdi:water-percent",
     ),
     FeatureSwitchDescription(
         key="outdoor_quiet",
@@ -110,13 +116,29 @@ FEATURE_SWITCHES: tuple[FeatureSwitchDescription, ...] = (
         set_field="Set_CFAir",
         icon="mdi:weather-windy",
     ),
-    # The unit also accepts 2; what the two values mean isn't known.
     FeatureSwitchDescription(
-        key="intelligent_eye",
-        label="Intelligent Eye",
+        key="intelligent_eye_notification",
+        label="Intelligent Eye Notification",
         enable_field="Ena_IntEye",
-        set_field="Set_IntEye",
-        icon="mdi:eye",
+        set_field="Set_IntEyeNotif",
+        icon="mdi:bell-outline",
+        entity_category=EntityCategory.CONFIG,
+    ),
+    FeatureSwitchDescription(
+        key="smart_care",
+        label="Smart Care",
+        enable_field="Ena_SmPerDiag",
+        set_field="Set_SmPerDiag",
+        icon="mdi:stethoscope",
+        entity_category=EntityCategory.CONFIG,
+    ),
+    # Runs a cleaning cycle of 1.5 to 2 hours; any other Command ends it.
+    FeatureSwitchDescription(
+        key="coil_clean",
+        label="Coil Clean",
+        enable_field="Ena_CoilCln",
+        set_field="Set_CoilCln",
+        icon="mdi:shimmer",
     ),
 )
 
@@ -165,17 +187,68 @@ class GodaikinFeatureSwitch(
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the feature on."""
-        await self.coordinator.api.set_flag(
-            self._unique_id, self._feature.set_field, on=True
+        await self.coordinator.api.send(
+            self._unique_id,
+            features.feature_on(self.aircond.shadowState, self._feature.set_field),
         )
         await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the feature off."""
-        await self.coordinator.api.set_flag(
-            self._unique_id, self._feature.set_field, on=False
-        )
+        await self.coordinator.api.send(self._unique_id, {self._feature.set_field: 0})
         await self.coordinator.async_request_refresh()
+
+
+class GodaikinIntelligentEyeSwitch(GodaikinEntity, SwitchEntity):
+    """Intelligent Eye's energy saving while nobody is in the room."""
+
+    _attr_icon = "mdi:eye"
+
+    def __init__(
+        self, coordinator: GodaikinDataUpdateCoordinator, unique_id: UniqueID
+    ) -> None:
+        """Initialize the switch."""
+        super().__init__(
+            coordinator, unique_id, "intelligent_eye", "Intelligent Eye Energy Saving"
+        )
+
+    @property
+    def is_on(self) -> bool:
+        """Return true if energy saving is on."""
+        return features.eye_saving(self.shadow)
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Turn energy saving on."""
+        await self._send(features.eye_payload(self.shadow, saving=True))
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Turn energy saving off."""
+        await self._send(features.eye_payload(self.shadow, saving=False))
+
+
+class Godaikin3DAirflowSwitch(GodaikinEntity, SwitchEntity):
+    """Vertical and horizontal swing together."""
+
+    _attr_icon = "mdi:arrow-all"
+
+    def __init__(
+        self, coordinator: GodaikinDataUpdateCoordinator, unique_id: UniqueID
+    ) -> None:
+        """Initialize the switch."""
+        super().__init__(coordinator, unique_id, "airflow_3d", "3D Airflow")
+
+    @property
+    def is_on(self) -> bool:
+        """Return true if both swings are on."""
+        return features.is_3d_airflow(self.shadow)
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Turn both swings on."""
+        await self._send(features.airflow_3d_payload(self.shadow, on=True))
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Turn both swings off."""
+        await self._send(features.airflow_3d_payload(self.shadow, on=False))
 
 
 class GodaikinStreamerSwitch(

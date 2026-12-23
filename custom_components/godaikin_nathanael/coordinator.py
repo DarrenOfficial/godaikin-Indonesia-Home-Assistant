@@ -29,6 +29,7 @@ from .const import (
 )
 from .energy import EnergyMeter
 from .local_first import LocalFirstClient
+from .quick_timer import QuickTimers
 from .types import Aircond, UniqueID
 
 if TYPE_CHECKING:
@@ -64,6 +65,7 @@ class GodaikinDataUpdateCoordinator(
         )
         self._saved_units: dict[str, Any] | None = None
         self.mold_proof: MoldProofManager | None = None
+        self.quick_timers = QuickTimers(hass, self)
 
         super().__init__(
             hass,
@@ -115,6 +117,11 @@ class GodaikinDataUpdateCoordinator(
             return {aircond.unique_id: aircond for aircond in airconds}
         except Exception as err:
             raise UpdateFailed(f"Error communicating with the units: {err!r}") from err
+
+    async def async_request_refresh(self) -> None:
+        """Show the settings just sent right away, then read them back."""
+        self.async_update_listeners()
+        await super().async_request_refresh()
 
     async def async_load_units(self) -> None:
         """Restore the units and keys learned from the cloud earlier."""
