@@ -205,6 +205,8 @@ class Preset:
     modes: tuple[AircondMode, ...] | None = None  # None: any mode
 
 
+# Outdoor Quiet, Comfort Airflow and Intelligent Eye are left out: they can be
+# combined with these, so they only have their own switches.
 # In the order the unit's active preset is looked up. Smart Humid's temperatures
 # are the app's defaults for each activity level; they can be changed afterwards.
 PRESETS: dict[str, Preset] = {
@@ -215,12 +217,9 @@ PRESETS: dict[str, Preset] = {
     "smart_humid_medium": Preset("Set_Icoolx", 2, also={"Set_Temp": 24}, modes=COOL),
     "smart_humid_high": Preset("Set_Icoolx", 3, also={"Set_Temp": 23}, modes=COOL),
     "smart_anti_mould": Preset("Set_MoSupp", modes=COOL),
-    "outdoor_quiet": Preset("Set_ODQuiet", modes=COOL),
-    "comfort_airflow": Preset("Set_CFAir", modes=COOL_DRY),
     "comfort": Preset("Set_Breeze", also={"Set_Silent": 0}),
     "eco": Preset("Set_Ecoplus", also={"Set_Silent": 0}),
     "sleep": Preset("Set_Sleep", also={"Set_Silent": 0}),
-    "intelligent_eye": Preset("Set_IntEye"),
 }
 
 _PRESET_FIELDS = tuple(
@@ -248,14 +247,16 @@ def preset_modes(state: ShadowState) -> list[str]:
 def preset_mode(state: ShadowState) -> str:
     for name in preset_modes(state)[1:]:
         preset = PRESETS[name]
-        value = getattr(state, preset.set_field)
-        if value == preset.value or (value and preset.set_field == "Set_IntEye"):
+        if getattr(state, preset.set_field) == preset.value:
             return name
     return PRESET_NONE
 
 
 def preset_payload(state: ShadowState, name: str) -> Payload:
-    """Switch to a preset, switching every other preset feature off."""
+    """Switch to a preset, switching the other presets' features off.
+
+    Features that aren't presets stay as they are, unless the app excludes them.
+    """
     sleep = _is_supported(state, PRESETS["sleep"]) or state.Set_Sleep
     payload = _off(state, (f for f in _PRESET_FIELDS if f != "Set_Sleep" or sleep))
     # The unit switches Silent on together with Smart Anti-Mould.

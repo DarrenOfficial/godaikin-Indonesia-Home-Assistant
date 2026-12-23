@@ -71,6 +71,13 @@ class FeatureSwitchDescription:
 
 FEATURE_SWITCHES: tuple[FeatureSwitchDescription, ...] = (
     FeatureSwitchDescription(
+        key="powerful",
+        label="Powerful",
+        enable_field="Ena_Turbo",
+        set_field="Set_Turbo",
+        icon="mdi:rocket-launch",
+    ),
+    FeatureSwitchDescription(
         key="silent",
         label="Silent",
         enable_field="Ena_Silent",
@@ -83,7 +90,6 @@ FEATURE_SWITCHES: tuple[FeatureSwitchDescription, ...] = (
         enable_field="Ena_MoSupp",
         set_field="Set_MoSupp",
         icon="mdi:virus-off",
-        entity_category=EntityCategory.CONFIG,
     ),
     FeatureSwitchDescription(
         key="auto_coil_clean",
@@ -91,7 +97,6 @@ FEATURE_SWITCHES: tuple[FeatureSwitchDescription, ...] = (
         enable_field="Ena_ACoilCln",
         set_field="Set_ACoilCln",
         icon="mdi:autorenew",
-        entity_category=EntityCategory.CONFIG,
     ),
     FeatureSwitchDescription(
         key="icoolx",
@@ -130,7 +135,6 @@ FEATURE_SWITCHES: tuple[FeatureSwitchDescription, ...] = (
         enable_field="Ena_SmPerDiag",
         set_field="Set_SmPerDiag",
         icon="mdi:stethoscope",
-        entity_category=EntityCategory.CONFIG,
     ),
     # Runs a cleaning cycle of 1.5 to 2 hours; any other Command ends it.
     FeatureSwitchDescription(

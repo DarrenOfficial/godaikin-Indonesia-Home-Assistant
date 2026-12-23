@@ -72,10 +72,7 @@
                             "smart_humid_medium": "Smart Humid: Medium activity",
                             "smart_humid_high": "Smart Humid: High activity",
                             "smart_anti_mould": "Smart Anti-Mould",
-                            "outdoor_quiet": "Outdoor Quiet",
-                            "comfort_airflow": "Comfort Airflow",
-                            "comfort": "Breeze",
-                            "intelligent_eye": "Intelligent Eye"
+                            "comfort": "Breeze"
                         }
                     }
                 }
@@ -96,10 +93,7 @@
                             "smart_humid_medium": "Smart Humid: Medium activity",
                             "smart_humid_high": "Smart Humid: High activity",
                             "smart_anti_mould": "Smart Anti-Mould",
-                            "outdoor_quiet": "Outdoor Quiet",
-                            "comfort_airflow": "Comfort Airflow",
-                            "comfort": "Breeze",
-                            "intelligent_eye": "Intelligent Eye"
+                            "comfort": "Breeze"
                         }
                     }
                 }
