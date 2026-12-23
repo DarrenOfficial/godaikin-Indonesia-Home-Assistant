@@ -1,13 +1,14 @@
 # GO DAIKIN Indonesia - Home Assistant Integration
 
-A native Home Assistant integration for GO DAIKIN air conditioners, forked and maintained for **Indonesia** users. This integration communicates directly with the GO DAIKIN cloud API.
-Integrasi AC Daikin Nusantara dan daikin lain yang pake aplikasi GO Daikin Indonesia ke Home Assistant
+A native Home Assistant integration for GO DAIKIN air conditioners, forked and maintained for **Indonesia** users. It controls your air conditioners **over your local network**, with the GO DAIKIN cloud as an automatic backup.
+It brings Daikin Nusantara ACs, and other Daikin ACs that use the GO DAIKIN Indonesia app, into Home Assistant.
 
 NOTE: This is an unofficial integration and is not affiliated with Daikin. It authenticates through the Philippine GO DAIKIN backend (a different login/API than other regions), which also works for Indonesia-region accounts since both regions share the same underlying user database.
 
 Tested with **Daikin Nusantara Alpha Inverter (FTKH series)** units in Indonesia.
 
 ## Features
+- Local control with automatic cloud backup
 - Auto-discover air conditioners in GO DAIKIN
 - Cool/Dry/Fan modes
 - Temperature sensor and setting
@@ -24,7 +25,8 @@ Tested with **Daikin Nusantara Alpha Inverter (FTKH series)** units in Indonesia
   - Humidity sensor (when available)
 - Status LED control
 - Streamer (air purification) control
-- Silent, Mold Suppression, Auto Coil Clean and iCool X switches (only on units that support them)
+- Silent, Mold Suppression, Auto Coil Clean, iCool X, Outdoor Quiet, Comfort Airflow and
+  Intelligent Eye switches (only on units that support them)
 - Simulated mold-proof
 
 ## Installation
@@ -49,6 +51,36 @@ Tested with **Daikin Nusantara Alpha Inverter (FTKH series)** units in Indonesia
 5. Click Submit
 
 Your air conditioners will be automatically discovered and added as devices.
+
+## Local control
+
+After setup, the integration talks to each AC directly on your network (TCP port 7002)
+and checks it every 5 seconds. Nothing needs configuring if Home Assistant can reach
+the AC's IP address.
+
+| | Local | Cloud backup |
+|---|---|---|
+| Used when | The AC answers on your network | It doesn't answer 3 times in a row, or a local command fails |
+| Settings and compressor on/off | Within seconds | Settings within seconds |
+| Temperatures, humidity, power, fan RPM | Every 10 minutes | Every 10 minutes |
+| Works without internet | Yes, see below | No |
+
+- **The 10-minute limit is in the AC**, which only refreshes its readings that often.
+  Polling faster doesn't help, locally or through the cloud. For live power or
+  temperature, use a separate power meter or room sensor.
+- **The cloud is still used** for the first setup, and about every 10 minutes to pick up
+  new units and changed keys.
+- **Without internet**, control and readings keep working, and Home Assistant can also
+  restart, once it has reached the AC locally. This was tested with the integration's
+  cloud access blocked, not with the AC itself cut off from the internet.
+- **Connection** (diagnostic sensor) shows whether each AC is on `local` or `cloud`.
+- **Give each AC a fixed IP address** (DHCP reservation) in your router. If the
+  address the cloud reports is wrong, enter it under **Configure**.
+- Each AC's encryption key is stored in Home Assistant's `.storage` folder. Anyone with
+  that key and access to your network can control the AC. It is removed from
+  diagnostics downloads.
+
+Tested on an FTKH25YV with WiFi firmware V1.2.5d.
 
 ## Entities
 
@@ -95,13 +127,14 @@ Accuracy notes:
 - The unit only reports fresh readings about every 10 minutes, so energy is an
   estimate built from those readings, not a utility-grade meter.
 - Power is the outdoor unit's reported consumption, counted only while the unit is on
-  and its compressor is running (the cloud keeps showing the last Power value after the
-  unit switches off).
-- Time when Home Assistant was off, or the cloud was unreachable for more than
-  15 minutes, is not counted.
+  and its compressor is running (the unit keeps reporting the last Power value after it
+  switches off).
+- Time when Home Assistant was off, or the unit couldn't be reached, for more than
+  15 minutes is not counted.
 
 ### Diagnostic Sensors
 Advanced telemetry, enabled by default:
+- **Connection**: how the unit is reached right now, `local` or `cloud`
 - **Compressor Running**: Binary indicator of compressor operation
 - **Compressor Frequency**: Operating frequency (Hz)
 - **Current**: Outdoor unit current draw (A)
@@ -119,8 +152,13 @@ Advanced telemetry, enabled by default:
   the unit's own features, created only when the unit reports supporting them. These
   map to raw fields whose exact behaviour Daikin doesn't document; check the AC and
   the GO DAIKIN app after trying one.
+- **Outdoor Quiet**, **Comfort Airflow**, **Intelligent Eye**: also created only on units
+  that report them. Comfort Airflow makes the AC turn its swing off, and the swing stays
+  off afterwards. Intelligent Eye can be switched on, but no motion data has been seen
+  from the AC, so there is no motion sensor. These names are our best reading of the raw
+  fields.
 - **Coil Cleaning**: shows when a coil cleaning cycle is running
-- **Options** (Configure button): mold-proof duration, electricity rate, currency
+- **Options** (Configure button): AC IP addresses, mold-proof duration, electricity rate, currency
 
 ## Troubleshooting
 
@@ -134,21 +172,37 @@ Advanced telemetry, enabled by default:
 
 ### Entities Not Updating
 - Readings (temperatures, power, current…) only change about every 10 minutes. The
-  unit sends them to the GO DAIKIN cloud on that schedule, and polling faster can't
-  make them fresher. Settings you change (mode, temperature, fan) show up right away.
+  unit itself refreshes them on that schedule, and polling faster can't make them
+  fresher. Settings you change (mode, temperature, fan) show up right away.
 - Check the integration logs in Settings → System → Logs
-- Verify your internet connection
+- Check the **Connection** sensor. On `cloud`, verify your internet connection
 
 ### Can it work locally / without the cloud?
-No. The unit's WiFi module has no local interface (no open network ports); it only
-talks to the GO DAIKIN cloud.
+Yes, after the first setup. See [Local control](#local-control). Setup itself needs
+internet, because the encryption keys come from your GO DAIKIN account.
+
+### The Connection sensor stays on `cloud`
+- Home Assistant must be able to reach the AC on **TCP port 7002**. If they are on
+  different networks (VLANs), allow that in your router.
+- The cloud may report a wrong or outdated IP address. Look up the AC's address in your
+  router and enter it in **Settings → Devices & Services → GO DAIKIN (Nathanael) →
+  Configure**.
+- Older WiFi firmware may not support this. It was tested on V1.2.5d.
+
+The integration looks for the AC locally again every minute.
 
 ### Turning off the beep
-Not possible from Home Assistant: the GO DAIKIN cloud has no setting for the beep.
+Not possible from Home Assistant: the unit has no setting for the beep, locally or in the cloud.
 
 ## Development
 
-This integration uses the GO DAIKIN cloud API to control Daikin air conditioners. In the Philippine region, login is brokered by the GO DAIKIN "universal login" service (which returns a bearer token), and device data/control use the regional API gateway. The integration polls the API at regular intervals for updates.
+- `local.py`: the local protocol (TCP 7002, AES-encrypted JSON). Based on
+  [smurmann/godaikin](https://github.com/smurmann/godaikin)'s protocol notes, plus one
+  finding of our own: the AC answers a status request with about 12 messages, and the
+  readings are in the later ones.
+- `local_first.py`: chooses between local and cloud for each AC.
+- `api.py` and `auth.py`: the GO DAIKIN cloud API. Login goes through the "universal
+  login" service, and device data through the regional API gateway.
 
 ## Support
 

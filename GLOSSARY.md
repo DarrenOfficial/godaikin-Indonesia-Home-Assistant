@@ -1,8 +1,21 @@
 # GO DAIKIN (Nathanael)
 
 A Home Assistant integration that reads and controls Daikin air conditioners
-through the GO DAIKIN cloud. The units have no local interface; the cloud is
-the only path.
+over the local network, with the GO DAIKIN cloud as backup.
+
+## Connection
+
+**Local**:
+Reaching a unit directly over the home network. Preferred whenever the unit answers.
+_Avoid_: LAN mode, offline mode
+
+**Cloud**:
+Reaching a unit through the GO DAIKIN service. Used when a unit doesn't answer locally, and to learn units and their Keys.
+_Avoid_: remote, online mode
+
+**Key**:
+The per-unit secret that encrypts Local messages. It comes from the Cloud.
+_Avoid_: password, token
 
 ## Data freshness
 
@@ -11,15 +24,15 @@ The cloud's copy of one unit's settings and readings, which the integration read
 _Avoid_: device state, local state
 
 **Shadow report**:
-The unit sending its current readings up to the Shadow, on a roughly 10-minute heartbeat. A Command does not trigger one.
+The unit refreshing its readings, on a 10-minute heartbeat, for both the Shadow and Local replies. A Command does not trigger one.
 _Avoid_: update, push, sync
 
 **Poll**:
-The integration reading the Shadow from the cloud. A Poll never makes readings fresher than the last Shadow report.
+The integration reading a unit's settings and readings, Local or from the Shadow. A Poll never makes readings fresher than the last Shadow report.
 _Avoid_: pull, refresh, update
 
 **Command**:
-A change of one or more settings sent to a unit through the cloud.
+A change of one or more settings sent to a unit, Local first and through the Cloud if that fails.
 _Avoid_: publish, write
 
 ## Readings
