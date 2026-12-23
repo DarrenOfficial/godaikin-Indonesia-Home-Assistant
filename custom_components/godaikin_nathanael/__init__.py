@@ -10,15 +10,16 @@ from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 
-from .api import ApiClient
 from .auth import AuthClient
 from .const import (
+    CONF_LOCAL_HOSTS,
     CONF_MOLD_PROOF_DURATION,
     DEFAULT_MOLD_PROOF_DURATION,
     DOMAIN,
     PLATFORMS,
 )
 from .coordinator import GodaikinDataUpdateCoordinator
+from .local_first import LocalFirstClient, parse_hosts
 from .mold_proof import MoldProofManager
 
 _LOGGER = logging.getLogger(__name__)
@@ -31,7 +32,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # Initialize authentication and API client
     auth = AuthClient(username=username, password=password)
-    api = ApiClient(auth)
+    api = LocalFirstClient(
+        auth, hosts=parse_hosts(entry.options.get(CONF_LOCAL_HOSTS, ""))
+    )
 
     # Initialize coordinator
     coordinator = GodaikinDataUpdateCoordinator(
@@ -40,6 +43,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         config_entry=entry,
     )
 
+    # Restore known units, so a start without internet can still reach them
+    await coordinator.async_load_units()
+
     # Restore energy meters before the first Poll samples into them
     await coordinator.async_load_energy()
 
@@ -47,6 +53,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     try:
         await coordinator.async_config_entry_first_refresh()
     except Exception as err:
+        await api.session.close()
         raise ConfigEntryNotReady(f"Error connecting to GO DAIKIN: {err}") from err
 
     # Initialize mold-proof manager
@@ -90,5 +97,4 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Reload config entry."""
-    await async_unload_entry(hass, entry)
-    await async_setup_entry(hass, entry)
+    await hass.config_entries.async_reload(entry.entry_id)

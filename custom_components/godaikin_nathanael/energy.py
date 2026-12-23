@@ -10,7 +10,7 @@ kept for comparison.
 The unit only sends a Shadow report about every 10 minutes, so Power is a
 step function: each Poll multiplies the last reported Power by the time
 since the previous Poll. Gaps longer than MAX_GAP (Home Assistant was down,
-or the cloud was unreachable) are not counted rather than guessed.
+or the unit was unreachable) are not counted rather than guessed.
 
 This module has no Home Assistant imports so the maths can be tested on its
 own; the coordinator handles storage and the clock.

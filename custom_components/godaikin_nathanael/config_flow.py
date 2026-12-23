@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any
 
 import voluptuous as vol
@@ -19,12 +20,14 @@ from .auth import AuthClient, AuthError
 from .const import (
     CONF_ENERGY_CURRENCY,
     CONF_ENERGY_RATE,
+    CONF_LOCAL_HOSTS,
     CONF_MOLD_PROOF_DURATION,
     DEFAULT_ENERGY_CURRENCY,
     DEFAULT_ENERGY_RATE,
     DEFAULT_MOLD_PROOF_DURATION,
     DOMAIN,
 )
+from .local_first import parse_hosts
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -128,13 +131,35 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Manage the options."""
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
+            try:
+                parse_hosts(user_input.get(CONF_LOCAL_HOSTS, ""))
+            except ValueError:
+                errors[CONF_LOCAL_HOSTS] = "invalid_ip"
+            currency = user_input[CONF_ENERGY_CURRENCY].strip().upper()
+            if not re.fullmatch(r"[A-Z]{3}", currency):
+                errors[CONF_ENERGY_CURRENCY] = "invalid_currency"
+            if not errors:
+                return self.async_create_entry(
+                    title="", data={**user_input, CONF_ENERGY_CURRENCY: currency}
+                )
 
         return self.async_show_form(
             step_id="init",
+            errors=errors,
             data_schema=vol.Schema(
                 {
+                    # suggested_value rather than default, so it can be cleared
+                    vol.Optional(
+                        CONF_LOCAL_HOSTS,
+                        description={
+                            "suggested_value": (user_input or {}).get(
+                                CONF_LOCAL_HOSTS,
+                                self.config_entry.options.get(CONF_LOCAL_HOSTS, ""),
+                            )
+                        },
+                    ): str,
                     vol.Optional(
                         CONF_MOLD_PROOF_DURATION,
                         default=self.config_entry.options.get(
@@ -142,8 +167,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                         ),
                     ): vol.All(vol.Coerce(int), vol.Range(min=1, max=180)),
                     vol.Optional(
-                        CONF_ENERGY_CURRENCY,
-    CONF_ENERGY_RATE,
+                        CONF_ENERGY_RATE,
                         default=self.config_entry.options.get(
                             CONF_ENERGY_RATE, DEFAULT_ENERGY_RATE
                         ),
@@ -153,7 +177,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                         default=self.config_entry.options.get(
                             CONF_ENERGY_CURRENCY, DEFAULT_ENERGY_CURRENCY
                         ),
-                    ): vol.All(str, vol.Upper, vol.Match(r"^[A-Z]{3}$")),
+                    ): str,
                 }
             ),
         )

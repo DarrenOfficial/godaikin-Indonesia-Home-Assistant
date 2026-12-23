@@ -13,12 +13,16 @@ STORAGE_KEY = "godaikin_nathanael_mold_proof"
 STORAGE_VERSION = 1
 ENERGY_STORAGE_KEY = "godaikin_nathanael_energy"
 ENERGY_STORAGE_VERSION = 1
+# Unit names, keys and addresses, so units can be reached without the cloud.
+UNITS_STORAGE_KEY = "godaikin_nathanael_units"
+UNITS_STORAGE_VERSION = 1
 
 # Configuration keys
 CONF_MOLD_PROOF_DURATION = "mold_proof_duration"
 CONF_MOLD_PROOF_ENABLED = "mold_proof_enabled"
 CONF_ENERGY_RATE = "energy_rate"
 CONF_ENERGY_CURRENCY = "energy_currency"
+CONF_LOCAL_HOSTS = "local_hosts"
 
 # Defaults
 DEFAULT_MOLD_PROOF_DURATION = 60  # minutes

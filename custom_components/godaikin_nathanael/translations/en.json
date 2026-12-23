@@ -21,16 +21,22 @@
         }
     },
     "options": {
+        "error": {
+            "invalid_ip": "Enter IP addresses separated by commas, e.g. 192.168.1.50, 192.168.1.51",
+            "invalid_currency": "Enter a three-letter currency code, e.g. IDR"
+        },
         "step": {
             "init": {
                 "title": "GO DAIKIN (Nathanael) Options",
-                "description": "Configure mold-proof and energy cost settings",
+                "description": "Configure the local connection, mold-proof and energy cost settings",
                 "data": {
+                    "local_hosts": "Air conditioner IP addresses (optional)",
                     "mold_proof_duration": "Mold-proof Duration (minutes)",
                     "energy_rate": "Electricity rate (per kWh)",
                     "energy_currency": "Currency"
                 },
                 "data_description": {
+                    "local_hosts": "Comma-separated. Leave empty to use the addresses the GO DAIKIN cloud reports. Fill this in if the Connection sensor stays on cloud; the order doesn't matter.",
                     "mold_proof_duration": "How long to run the fan after turning off from cool/dry mode (default: 60 minutes)",
                     "energy_rate": "Price per kWh used for the Energy Cost sensors (default: 1630.31, the PLN rate in IDR). A change applies from now on; costs already counted keep their old rate.",
                     "energy_currency": "Three-letter currency code for the Energy Cost sensors (default: IDR)."

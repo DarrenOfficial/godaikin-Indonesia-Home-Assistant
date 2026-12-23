@@ -30,6 +30,7 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .energy import PERIODS, Totals, period_start
 from .coordinator import GodaikinDataUpdateCoordinator
+from .local_first import SOURCE_CLOUD, SOURCE_LOCAL
 from .types import Aircond, UniqueID
 
 _LOGGER = logging.getLogger(__name__)
@@ -63,6 +64,7 @@ async def async_setup_entry(
                 GodaikinDischargeTempSensor(coordinator, unique_id),
                 GodaikinIndoorFanRpmSensor(coordinator, unique_id),
                 GodaikinOutdoorFanRpmSensor(coordinator, unique_id),
+                GodaikinConnectionSensor(coordinator, unique_id),
             ]
         )
         entities.extend(
@@ -405,6 +407,29 @@ class GodaikinMoldProofRemainingSensor(GodaikinSensorBase):
             self._unique_id
         )
         return round(remaining_seconds / 60, 1)
+
+
+class GodaikinConnectionSensor(GodaikinSensorBase):
+    """Whether the unit is reached over the local network or the cloud."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = [SOURCE_LOCAL, SOURCE_CLOUD]
+    _attr_icon = "mdi:lan-connect"
+
+    def __init__(
+        self,
+        coordinator: GodaikinDataUpdateCoordinator,
+        unique_id: UniqueID,
+    ) -> None:
+        """Initialize the connection sensor."""
+        super().__init__(coordinator, unique_id, "connection")
+        self._attr_name = f"{self.aircond.ACName} Connection"
+
+    @property
+    def native_value(self) -> str | None:
+        """Return how the unit is reached right now."""
+        return self.coordinator.api.source(self._unique_id)
 
 
 class GodaikinTimerStateSensor(GodaikinSensorBase):

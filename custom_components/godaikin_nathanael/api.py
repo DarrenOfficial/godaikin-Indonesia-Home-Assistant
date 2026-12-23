@@ -9,6 +9,7 @@ Control commands use publishdevicestate (type 3), same desired-state shape as
 other regions. Every request carries `authorization: <AccessToken>`.
 """
 
+import asyncio
 import logging
 
 import aiohttp
@@ -18,6 +19,8 @@ from .const import DEVICE_BASE_URL
 from .types import *
 
 _LOGGER = logging.getLogger(__name__)
+
+CLOUD_TIMEOUT = 15  # seconds, including a login if one is needed
 
 
 class ApiClient:
@@ -30,20 +33,24 @@ class ApiClient:
         # ThingName -> metadata dict from gethomepage (names rarely change, so we
         # fetch it once and refresh only when an unknown unit shows up).
         self._metadata_by_thing_name: dict[str, dict] = {}
+        # ThingName -> raw shadowState from the last Poll.
+        self.cloud_states: dict[str, dict] = {}
 
     async def _api_request(self, endpoint: str, payload: dict) -> dict | list:
-        access_token = await self.auth.async_get_token()
-        async with self.session.post(
-            f"{DEVICE_BASE_URL}{endpoint}",
-            json=payload,
-            headers={"authorization": access_token},
-        ) as resp:
-            resp.raise_for_status()
-            return await resp.json()
+        async with asyncio.timeout(CLOUD_TIMEOUT):
+            access_token = await self.auth.async_get_token()
+            async with self.session.post(
+                f"{DEVICE_BASE_URL}{endpoint}",
+                json=payload,
+                headers={"authorization": access_token},
+            ) as resp:
+                resp.raise_for_status()
+                return await resp.json()
 
     async def get_airconds(self) -> list[Aircond]:
         _LOGGER.debug("Getting airconds")
 
+        await self.auth.async_get_token()  # user_id is known after login
         user_id = self.auth.user_id
 
         shadow_list = await self._api_request(
@@ -55,6 +62,8 @@ class ApiClient:
             for item in shadow_list
             if "ThingName" in item
         }
+
+        self.cloud_states = shadow_by_thing_name
 
         # (Re)load metadata if empty or a unit we don't know about appeared.
         if not self._metadata_by_thing_name or any(

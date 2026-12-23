@@ -15,8 +15,6 @@ from homeassistant.helpers.update_coordinator import (
     UpdateFailed,
 )
 
-from .api import ApiClient
-from .auth import AuthClient
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -26,8 +24,11 @@ from .const import (
     DEFAULT_ENERGY_RATE,
     ENERGY_STORAGE_KEY,
     ENERGY_STORAGE_VERSION,
+    UNITS_STORAGE_KEY,
+    UNITS_STORAGE_VERSION,
 )
 from .energy import EnergyMeter
+from .local_first import LocalFirstClient
 from .types import Aircond, UniqueID
 
 if TYPE_CHECKING:
@@ -44,7 +45,7 @@ class GodaikinDataUpdateCoordinator(
     def __init__(
         self,
         hass: HomeAssistant,
-        api_client: ApiClient,
+        api_client: LocalFirstClient,
         config_entry: ConfigEntry,
     ) -> None:
         """Initialize the coordinator."""
@@ -58,20 +59,25 @@ class GodaikinDataUpdateCoordinator(
         self._energy_store: Store[dict[str, Any]] = Store(
             hass, ENERGY_STORAGE_VERSION, ENERGY_STORAGE_KEY
         )
+        self._units_store: Store[dict[str, Any]] = Store(
+            hass, UNITS_STORAGE_VERSION, UNITS_STORAGE_KEY, private=True
+        )
+        self._saved_units: dict[str, Any] | None = None
         self.mold_proof: MoldProofManager | None = None
 
         super().__init__(
             hass,
             _LOGGER,
             name="GO DAIKIN",
-            update_interval=timedelta(seconds=7),  # matches GO DAIKIN Android app
+            update_interval=timedelta(seconds=5),  # cloud Polls are spaced out further
             config_entry=config_entry,
         )
 
     async def _async_update_data(self) -> dict[UniqueID, Aircond]:
-        """Fetch data from GO DAIKIN API."""
+        """Read every unit, locally where possible."""
         try:
             airconds = await self.api.get_airconds()
+            await self._async_save_units()
 
             # Meter Energy, on-time and cost since the previous Poll.
             utc_now, local_now = dt_util.utcnow(), dt_util.now()
@@ -103,12 +109,24 @@ class GodaikinDataUpdateCoordinator(
                         "Shadow state for %s (%s): %s",
                         aircond.ACName,
                         aircond.unique_id,
-                        asdict(aircond.shadowState),
+                        {**asdict(aircond.shadowState), "key": "REDACTED"},
                     )
 
             return {aircond.unique_id: aircond for aircond in airconds}
         except Exception as err:
-            raise UpdateFailed(f"Error communicating with API: {err}") from err
+            raise UpdateFailed(f"Error communicating with the units: {err!r}") from err
+
+    async def async_load_units(self) -> None:
+        """Restore the units and keys learned from the cloud earlier."""
+        self._saved_units = await self._units_store.async_load()
+        self.api.load_cache(self._saved_units)
+
+    async def _async_save_units(self) -> None:
+        """Save the units if anything about them changed."""
+        units = self.api.export_cache()
+        if units != self._saved_units:
+            await self._units_store.async_save(units)
+            self._saved_units = units
 
     async def async_load_energy(self) -> None:
         """Restore the energy meters saved before the last shutdown."""

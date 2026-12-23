@@ -4,11 +4,15 @@ from __future__ import annotations
 
 from typing import Any
 
+from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
 from .coordinator import GodaikinDataUpdateCoordinator
+
+# "key" gives full control of the unit to anyone on the same network.
+TO_REDACT = {"key", "username", "title", "ip_address", "gateway_ip"}
 
 
 async def async_get_config_entry_diagnostics(
@@ -44,6 +48,7 @@ async def async_get_config_entry_diagnostics(
     for unique_id, aircond in coordinator.data.items():
         device_data = {
             "unique_id": unique_id,
+            "connection": coordinator.api.source(unique_id),
             "group": aircond.ACGroup,
             "name": aircond.ACName,
             "ip_address": aircond.IP,
@@ -56,7 +61,7 @@ async def async_get_config_entry_diagnostics(
             "plan_expired_date": aircond.planExpiredDate,
             "plan_id": aircond.planID,
             "qx": aircond.qx,
-            "shadow_state": aircond.shadowState.__dict__,
+            "shadow_state": dict(aircond.shadowState.__dict__),
             "sub_start_date": aircond.subStartDate,
             "subnet_mask": aircond.subnetMask,
             "energy": {
@@ -68,4 +73,4 @@ async def async_get_config_entry_diagnostics(
         }
         diagnostics_data["devices"].append(device_data)
 
-    return diagnostics_data
+    return async_redact_data(diagnostics_data, TO_REDACT)
