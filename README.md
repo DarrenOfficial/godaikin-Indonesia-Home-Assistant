@@ -13,8 +13,8 @@ Tested with **Daikin Nusantara Alpha Inverter (FTKH series)** units in Indonesia
 - Cool/Dry/Fan modes
 - Temperature sensor and setting
 - Fan speeds: Auto, Quiet and Level 1-5 (3 levels on some models)
-- Presets for Powerful, Low Watt, Smart Humid, Smart Anti-Mould, Outdoor Quiet, Comfort
-  Airflow, Intelligent Eye, Breeze, Eco and Sleep
+- Powerful, Low Watt, Smart Humid, Smart Anti-Mould, Breeze, Eco and Sleep presets
+- Separate controls for each feature, so you can combine them
 - Vertical, horizontal and 3D airflow
 - Quick timers: turn off or on in N minutes
 - Power sensor and a built-in energy meter: kWh, running time and electricity
@@ -101,22 +101,32 @@ For each air conditioner, the following entities will be created:
 | Low Watt Lv1 / Lv2 | `low_watt_1`, `low_watt_2` | Cool, Dry |
 | Smart Humid: Low / Medium / High activity | `smart_humid_low`, `smart_humid_medium`, `smart_humid_high` | Cool |
 | Smart Anti-Mould | `smart_anti_mould` | Cool |
-| Outdoor Quiet | `outdoor_quiet` | Cool |
-| Comfort Airflow | `comfort_airflow` | Cool, Dry |
-| Intelligent Eye (energy saving) | `intelligent_eye` | any mode |
 | Breeze, Eco, Sleep | `comfort`, `eco`, `sleep` | any mode |
 
 Things to know about presets:
-- **One at a time.** Choosing a preset, or None, switches the other presets' features off,
-  including ones you switched on with a separate switch. To combine features, use the
-  switches below.
+- **One preset at a time.** Everything under Other controls can stay on alongside a
+  preset, except where the GO DAIKIN app doesn't allow it (see the table there).
 - **Smart Humid sets the temperature** to the app's default: 26 °C (Low), 24 °C (Medium)
   or 23 °C (High). You can change it afterwards.
 - **The AC changes other settings itself.** Smart Humid and Smart Anti-Mould set the fan to
-  Auto or Quiet, and Comfort Airflow stops the swing. The AC doesn't restore them.
+  Auto or Quiet. The AC doesn't restore it.
 - The fan levels are `low`, `medium_low`, `medium`, `medium_high` and `high` in automations.
 
 ### Other controls
+Each feature has its own control on the device page, so you can use several at once, such
+as Low Watt with Outdoor Quiet, Comfort Airflow and Streamer. As in the GO DAIKIN app,
+some features switch others off:
+
+| Switching on | Switches off |
+|---|---|
+| Low Watt | Powerful, Smart Humid, Quiet |
+| Powerful | Low Watt, Outdoor Quiet, Quiet, Eco |
+| Quiet (Silent) | Low Watt, Powerful, Outdoor Quiet, Eco |
+| Outdoor Quiet | Powerful, Smart Humid |
+| Smart Humid | Low Watt, Smart Anti-Mould |
+| Smart Anti-Mould | Smart Humid, Outdoor Quiet |
+| Comfort Airflow | Swing, Intelligent Eye Airflow |
+
 - **Turn Off In**, **Turn On In**: minutes until the AC turns off or on (0 cancels). The
   timer runs in Home Assistant, survives a restart and doesn't show in the GO DAIKIN app.
   For weekly timers, use a Home Assistant schedule or automation.
@@ -125,8 +135,11 @@ Things to know about presets:
   There is no motion sensor, because no motion data has been seen from the AC.
 - **3D Airflow**: vertical and horizontal swing together
 - **Coil Clean**: a cleaning cycle of about 2 hours. Changing any setting ends it.
-- **Streamer**, **Silent** (the Quiet fan mode), **Smart Humid** (Low activity),
-  **Outdoor Quiet**, **Comfort Airflow**
+- **Powerful**, **Streamer**, **Silent** (the Quiet fan mode), **Smart Humid** (Low
+  activity), **Smart Anti-Mould** (was Mold Suppression), **Outdoor Quiet**, **Smart Care**
+- **Comfort Airflow**: stops the swing, which stays off afterwards
+- **Auto Coil Clean**: the AC's own drying cycle after it is turned off. The GO DAIKIN app
+  calls this Mold Proof; don't confuse it with the simulated Mold-proof below.
 
 ### All controls on one card
 Home Assistant's climate pop-up only has buttons for mode, preset, fan and swing, and an
@@ -217,9 +230,6 @@ Advanced telemetry, enabled by default:
 ### Configuration
 - **Mold-proof**: After the aircond is turned off, run it on fan mode for an hour to reduce mold and bacteria buildup. This is simulated and does not use Daikin's built-in mold-proof mode.
 - **Status LED**: Control the air conditioner's status LED light (if supported)
-- **Auto Coil Clean**: the AC's own drying cycle after it is turned off. The GO DAIKIN app
-  calls this Mold Proof; don't confuse it with the simulated Mold-proof above.
-- **Smart Anti-Mould** (was Mold Suppression), **Smart Care**
 - **Intelligent Eye Notification**: the reminder the GO DAIKIN app sends to your phone
 - **Coil Cleaning**: shows when a coil cleaning cycle is running
 - **Options** (Configure button): AC IP addresses, mold-proof duration, electricity rate, currency
