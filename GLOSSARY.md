@@ -35,6 +35,16 @@ _Avoid_: pull, refresh, update
 A change of one or more settings sent to a unit, Local first and through the Cloud if that fails.
 _Avoid_: publish, write
 
+## Controls
+
+**Preset**:
+One app feature chosen from the climate card. Only one is active at a time.
+_Avoid_: mode, scene
+
+**Quick timer**:
+A one-off countdown that turns a unit on or off, kept by Home Assistant and not by the unit or the Cloud.
+_Avoid_: schedule, weekly timer
+
 ## Readings
 
 **Power**:
