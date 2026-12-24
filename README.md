@@ -92,7 +92,10 @@ For each air conditioner, the following entities will be created:
 - **Control**: HVAC mode (Off, Cool, Dry, Fan Only)
 - **Temperature**: Set and view current/target temperatures
 - **Fan Mode**: Auto, Quiet, Level 1-5. Units with 3 levels show Low, Medium, High.
-- **Swing Mode**: Off, Auto, Step 1-5 (vertical and horizontal)
+- **Swing** (up/down): Off, Auto, or a fixed position: Top, Upper middle, Lower middle,
+  Bottom
+- **Horizontal swing**: Off, Auto, or a fixed position: Left, Centre left, Centre, Centre
+  right, Right (as seen when facing the AC)
 - **Preset Modes** (only those the unit supports):
 
 | Preset | In automations | Works in |
