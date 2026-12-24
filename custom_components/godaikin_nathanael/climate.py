@@ -26,7 +26,7 @@ from .const import (
     TEMP_STEP,
 )
 from .coordinator import GodaikinDataUpdateCoordinator
-from .types import Aircond, AircondMode, AircondSwing, UniqueID
+from .types import Aircond, AircondMode, UniqueID
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -159,16 +159,14 @@ class GodaikinClimate(CoordinatorEntity[GodaikinDataUpdateCoordinator], ClimateE
     @property
     def swing_mode(self) -> str | None:
         """Return the swing setting."""
-        swing = AircondSwing(self.aircond.shadowState.Set_UDLvr)
-        return swing.name.title()
+        return features.swing_name(
+            features.SWING_MODES, self.aircond.shadowState.Set_UDLvr
+        )
 
     @property
     def swing_modes(self) -> list[str]:
         """Return the list of available swing modes."""
-        modes = ["Off", "Auto"]
-        if self.aircond.shadowState.Ena_UDStep:
-            modes += ["Step_1", "Step_2", "Step_3", "Step_4", "Step_5"]
-        return modes
+        return list(features.SWING_MODES)
 
     @property
     def swing_horizontal_mode(self) -> str | None:
@@ -176,8 +174,9 @@ class GodaikinClimate(CoordinatorEntity[GodaikinDataUpdateCoordinator], ClimateE
         if not self.aircond.shadowState.Ena_LRSwing:
             return None
 
-        swing = AircondSwing(self.aircond.shadowState.Set_LRLvr)
-        return swing.name.title()
+        return features.swing_name(
+            features.SWING_HORIZONTAL_MODES, self.aircond.shadowState.Set_LRLvr
+        )
 
     @property
     def swing_horizontal_modes(self) -> list[str] | None:
@@ -185,10 +184,7 @@ class GodaikinClimate(CoordinatorEntity[GodaikinDataUpdateCoordinator], ClimateE
         if not self.aircond.shadowState.Ena_LRSwing:
             return None
 
-        modes = ["Off", "Auto"]
-        if self.aircond.shadowState.Ena_LRStep:
-            modes += ["Step_1", "Step_2", "Step_3", "Step_4", "Step_5"]
-        return modes
+        return list(features.SWING_HORIZONTAL_MODES)
 
     @property
     def preset_mode(self) -> str | None:
@@ -276,13 +272,13 @@ class GodaikinClimate(CoordinatorEntity[GodaikinDataUpdateCoordinator], ClimateE
 
     async def async_set_swing_mode(self, swing_mode: str) -> None:
         """Set new swing mode."""
-        swing = AircondSwing[swing_mode.upper()]
+        swing = features.SWING_MODES[swing_mode]
         await self.coordinator.api.send(self._unique_id, features.swing_payload(swing))
         await self.coordinator.async_request_refresh()
 
     async def async_set_swing_horizontal_mode(self, swing_horizontal_mode: str) -> None:
         """Set new horizontal swing mode."""
-        swing = AircondSwing[swing_horizontal_mode.upper()]
+        swing = features.SWING_HORIZONTAL_MODES[swing_horizontal_mode]
         await self.coordinator.api.send(
             self._unique_id,
             features.swing_horizontal_payload(self.aircond.shadowState, swing),

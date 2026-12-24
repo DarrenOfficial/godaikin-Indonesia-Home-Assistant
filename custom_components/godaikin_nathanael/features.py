@@ -168,6 +168,35 @@ def _without_eye_airflow(state: ShadowState) -> Payload:
 
 # --- Swing ---------------------------------------------------------------------
 
+# Fixed positions, seen moving on the FTKH in both directions although it reports
+# Ena_UDStep=0 and Ena_LRStep=0, so those flags can't be used to hide them.
+# Up/down step 2 is the same spot as step 1, so it isn't offered.
+SWING_MODES = {
+    "Off": AircondSwing.OFF,
+    "Auto": AircondSwing.AUTO,
+    "Top": AircondSwing.STEP_1,
+    "Upper middle": AircondSwing.STEP_3,
+    "Lower middle": AircondSwing.STEP_4,
+    "Bottom": AircondSwing.STEP_5,
+}
+# Left and right as seen when facing the unit.
+SWING_HORIZONTAL_MODES = {
+    "Off": AircondSwing.OFF,
+    "Auto": AircondSwing.AUTO,
+    "Left": AircondSwing.STEP_1,
+    "Centre left": AircondSwing.STEP_2,
+    "Centre": AircondSwing.STEP_3,
+    "Centre right": AircondSwing.STEP_4,
+    "Right": AircondSwing.STEP_5,
+}
+
+
+def swing_name(modes: dict[str, AircondSwing], value: int) -> str | None:
+    """Name of a vane setting, or None for a value we don't know."""
+    if modes is SWING_MODES and value == AircondSwing.STEP_2:
+        value = AircondSwing.STEP_1
+    return next((name for name, swing in modes.items() if swing == value), None)
+
 
 def swing_payload(swing: AircondSwing) -> Payload:
     return {
